@@ -1,0 +1,84 @@
+# The bundled @aws-cdk/cloud-assembly-schema caps the manifest version the action can read.
+# This keeps it current and releases a patch version when it moves.
+name: Update CDK Packages
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-cdk
+
+jobs:
+  update:
+    name: Update and Release
+    runs-on: ubuntu-latest
+    # Releases push to main and move the major tag, so never run from another branch.
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Update CDK Packages
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          # Scheduled runs skip versions published in the last 7 days. Manual runs take the latest.
+          before=()
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            before=(--before "$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)")
+          fi
+          jq -S '.packages | map_values(.version)' package-lock.json > "$RUNNER_TEMP/versions-before.json"
+          npm update @aws-cdk/toolkit-lib @aws-cdk/cloud-assembly-schema aws-cdk-lib cdk-express-pipeline "${before[@]}"
+
+      # Compare resolved versions only: npm can rewrite lockfile metadata (like "dev": true) with no version change.
+      - name: Check For Changes
+        id: changes
+        run: |
+          if jq -S '.packages | map_values(.version)' package-lock.json | cmp -s - "$RUNNER_TEMP/versions-before.json"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Lint and Test
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          npm run lint
+          npm run ci-test
+
+      # One job does the release: pushes made with GITHUB_TOKEN do not trigger other workflows.
+      - name: Release
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(npm version patch --no-git-tag-version)
+          major="${version%%.*}"
+          npm run bundle
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package.json package-lock.json dist db.json.gz
+          git commit -m "chore: update CDK packages and release $version"
+          git tag "$version" --annotate --message "$version Release"
+          git tag "$major" --force --annotate --message "Sync $major tag with $version"
+          git push origin HEAD:main "$version"
+          git push origin "$major" --force
+          gh release create "$version" --generate-notes
