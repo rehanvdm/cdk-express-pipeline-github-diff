@@ -27,7 +27,6 @@ function getPrContext(): PrContext {
 }
 
 export async function run(): Promise<void> {
-  let prContext: PrContext | null = null;
   try {
     const isDebug = core.isDebug();
     if (isDebug) {
@@ -39,7 +38,7 @@ export async function run(): Promise<void> {
       throw new Error(`Invalid mode '${mode}' specified. Valid modes are 'generate' or 'print'.`);
     }
 
-    prContext = getPrContext();
+    const prContext = getPrContext();
 
     if (mode === 'generate') await generate(prContext);
     else if (mode === 'print') await print(prContext);

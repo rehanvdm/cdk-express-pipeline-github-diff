@@ -346,7 +346,7 @@ export function extractStackDiffOutput(
             }
 
             const resourcePath = diffLinesOutput![indexLastResource].path.split('.').slice(0, 2).join('.');
-            let resourcePropertyIndex = -1;
+            let resourcePropertyIndex: number;
             do {
               resourcePropertyIndex = diffLinesOutput.findIndex((l) => l.path.startsWith(resourcePath) && l.show);
               if (resourcePropertyIndex !== -1) {
