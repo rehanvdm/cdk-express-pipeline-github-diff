@@ -1,3 +1,4 @@
+import * as cloudformationDiff from '@aws-cdk/cloudformation-diff';
 import { Toolkit } from '@aws-cdk/toolkit-lib';
 import * as cdk from 'aws-cdk-lib';
 import * as sns from 'aws-cdk-lib/aws-sns';
@@ -22,4 +23,9 @@ test('toolkit-lib reads a synthesized cloud assembly directory', async () => {
 
   expect(stacks.map((stack) => stack.name)).toEqual(['SchemaCheck']);
   fs.rmSync(outdir, { recursive: true, force: true });
+});
+
+// toolkit-lib accepts any "@aws-cdk/cloudformation-diff": "^2", but change set diffs call this function, which old 2.x versions lack.
+test('cloudformation-diff has the functions toolkit-lib calls for change set diffs', () => {
+  expect(typeof cloudformationDiff.propertiesHiddenByChangeSet).toBe('function');
 });
