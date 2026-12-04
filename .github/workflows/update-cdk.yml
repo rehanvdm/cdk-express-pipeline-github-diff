@@ -45,7 +45,10 @@ jobs:
             before=(--before "$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)")
           fi
           jq -S '.packages | map_values(.version)' package-lock.json > "$RUNNER_TEMP/versions-before.json"
-          npm update @aws-cdk/toolkit-lib @aws-cdk/cloud-assembly-schema aws-cdk-lib cdk-express-pipeline "${before[@]}"
+          # Every @aws-cdk/* package, transitive ones too: toolkit-lib asks for "@aws-cdk/cloudformation-diff": "^2"
+          # but needs a recent one, and npm keeps an old version that satisfies the range.
+          mapfile -t cdk_packages < <(jq -r '.packages | keys[] | select(test("node_modules/@aws-cdk/[^/]+$")) | sub(".*node_modules/"; "")' package-lock.json | sort -u)
+          npm update "${cdk_packages[@]}" aws-cdk-lib cdk-express-pipeline "${before[@]}"
 
       # Compare resolved versions only: npm can rewrite lockfile metadata (like "dev": true) with no version change.
       - name: Check For Changes
