@@ -382446,7 +382446,2532 @@ minimatch.Minimatch = Minimatch;
 minimatch.escape = escape;
 minimatch.unescape = unescape2;
 
+// node_modules/js-yaml/dist/js-yaml.mjs
+var NOT_RESOLVED = /* @__PURE__ */ Symbol("NOT_RESOLVED");
+function defineScalarTag(tagName, options) {
+  return {
+    tagName,
+    nodeKind: "scalar",
+    implicit: options.implicit ?? false,
+    matchByTagPrefix: options.matchByTagPrefix ?? false,
+    implicitFirstChars: options.implicitFirstChars ?? null,
+    resolve: options.resolve,
+    identify: options.identify,
+    represent: options.represent ?? ((data) => String(data)),
+    representTagName: options.representTagName ?? (() => tagName)
+  };
+}
+function defineSequenceTag(tagName, options) {
+  const carrierIsResult = options.finalize === void 0;
+  return {
+    tagName,
+    nodeKind: "sequence",
+    implicit: false,
+    matchByTagPrefix: options.matchByTagPrefix ?? false,
+    create: options.create,
+    addItem: options.addItem,
+    finalize: options.finalize ?? ((carrier) => carrier),
+    carrierIsResult,
+    identify: options.identify,
+    represent: options.represent ?? ((data) => data),
+    representTagName: options.representTagName ?? (() => tagName)
+  };
+}
+function defineMappingTag(tagName, options) {
+  const carrierIsResult = options.finalize === void 0;
+  return {
+    tagName,
+    nodeKind: "mapping",
+    implicit: false,
+    matchByTagPrefix: options.matchByTagPrefix ?? false,
+    create: options.create,
+    addPair: options.addPair,
+    has: options.has,
+    keys: options.keys,
+    get: options.get,
+    finalize: options.finalize ?? ((carrier) => carrier),
+    carrierIsResult,
+    identify: options.identify,
+    represent: options.represent ?? ((data) => data),
+    representTagName: options.representTagName ?? (() => tagName)
+  };
+}
+var strTag = defineScalarTag("tag:yaml.org,2002:str", {
+  resolve: (source) => source,
+  identify: (data) => typeof data === "string"
+});
+var NULL_VALUES$1 = [
+  "",
+  "~",
+  "null",
+  "Null",
+  "NULL"
+];
+var nullCoreTag = defineScalarTag("tag:yaml.org,2002:null", {
+  implicit: true,
+  implicitFirstChars: [
+    "",
+    "~",
+    "n",
+    "N"
+  ],
+  resolve: (source) => {
+    if (NULL_VALUES$1.indexOf(source) !== -1) return null;
+    return NOT_RESOLVED;
+  },
+  identify: (object) => object === null,
+  represent: () => "null"
+});
+var nullJsonTag = defineScalarTag("tag:yaml.org,2002:null", {
+  implicit: true,
+  implicitFirstChars: ["n"],
+  resolve: (source, isExplicit) => {
+    if (source === "null" || isExplicit && source === "") return null;
+    return NOT_RESOLVED;
+  },
+  identify: (object) => object === null,
+  represent: () => "null"
+});
+var NULL_VALUES = [
+  "",
+  "~",
+  "null",
+  "Null",
+  "NULL"
+];
+var nullYaml11Tag = defineScalarTag("tag:yaml.org,2002:null", {
+  implicit: true,
+  implicitFirstChars: [
+    "",
+    "~",
+    "n",
+    "N"
+  ],
+  resolve: (source) => {
+    if (NULL_VALUES.indexOf(source) !== -1) return null;
+    return NOT_RESOLVED;
+  },
+  identify: (object) => object === null,
+  represent: () => "null"
+});
+var TRUE_VALUES$2 = [
+  "true",
+  "True",
+  "TRUE"
+];
+var FALSE_VALUES$2 = [
+  "false",
+  "False",
+  "FALSE"
+];
+var boolCoreTag = defineScalarTag("tag:yaml.org,2002:bool", {
+  implicit: true,
+  implicitFirstChars: [
+    "t",
+    "T",
+    "f",
+    "F"
+  ],
+  resolve: (source) => {
+    if (TRUE_VALUES$2.indexOf(source) !== -1) return true;
+    if (FALSE_VALUES$2.indexOf(source) !== -1) return false;
+    return NOT_RESOLVED;
+  },
+  identify: (object) => Object.prototype.toString.call(object) === "[object Boolean]",
+  represent: (object) => object ? "true" : "false"
+});
+var TRUE_VALUES$1 = ["true"];
+var FALSE_VALUES$1 = ["false"];
+var boolJsonTag = defineScalarTag("tag:yaml.org,2002:bool", {
+  implicit: true,
+  implicitFirstChars: ["t", "f"],
+  resolve: (source) => {
+    if (TRUE_VALUES$1.indexOf(source) !== -1) return true;
+    if (FALSE_VALUES$1.indexOf(source) !== -1) return false;
+    return NOT_RESOLVED;
+  },
+  identify: (object) => Object.prototype.toString.call(object) === "[object Boolean]",
+  represent: (object) => object ? "true" : "false"
+});
+var TRUE_VALUES = [
+  "true",
+  "True",
+  "TRUE",
+  "y",
+  "Y",
+  "yes",
+  "Yes",
+  "YES",
+  "on",
+  "On",
+  "ON"
+];
+var FALSE_VALUES = [
+  "false",
+  "False",
+  "FALSE",
+  "n",
+  "N",
+  "no",
+  "No",
+  "NO",
+  "off",
+  "Off",
+  "OFF"
+];
+var boolYaml11Tag = defineScalarTag("tag:yaml.org,2002:bool", {
+  implicit: true,
+  implicitFirstChars: [
+    "y",
+    "Y",
+    "n",
+    "N",
+    "t",
+    "T",
+    "f",
+    "F",
+    "o",
+    "O"
+  ],
+  resolve: (source) => {
+    if (TRUE_VALUES.indexOf(source) !== -1) return true;
+    if (FALSE_VALUES.indexOf(source) !== -1) return false;
+    return NOT_RESOLVED;
+  },
+  identify: (object) => Object.prototype.toString.call(object) === "[object Boolean]",
+  represent: (object) => object ? "true" : "false"
+});
+var YAML_INTEGER_IMPLICIT_PATTERN$1 = /* @__PURE__ */ new RegExp("^(?:0o[0-7]+|0x[0-9a-fA-F]+|[-+]?[0-9]+)$");
+var YAML_INTEGER_EXPLICIT_PATTERN$1 = /* @__PURE__ */ new RegExp("^(?:[-+]?0b[0-1]+|[-+]?0o[0-7]+|[-+]?0x[0-9a-fA-F]+|[-+]?[0-9]+)$");
+function parseYamlInteger$2(source) {
+  let value = source;
+  let sign2 = 1;
+  if (value[0] === "-" || value[0] === "+") {
+    if (value[0] === "-") sign2 = -1;
+    value = value.slice(1);
+  }
+  if (value.startsWith("0b")) return sign2 * parseInt(value.slice(2), 2);
+  if (value.startsWith("0o")) return sign2 * parseInt(value.slice(2), 8);
+  if (value.startsWith("0x")) return sign2 * parseInt(value.slice(2), 16);
+  return sign2 * parseInt(value, 10);
+}
+function resolveYamlInteger$2(source, isExplicit) {
+  if (isExplicit) {
+    if (!YAML_INTEGER_EXPLICIT_PATTERN$1.test(source)) return NOT_RESOLVED;
+  } else if (!YAML_INTEGER_IMPLICIT_PATTERN$1.test(source)) return NOT_RESOLVED;
+  const result = parseYamlInteger$2(source);
+  return Number.isFinite(result) ? result : NOT_RESOLVED;
+}
+var intCoreTag = defineScalarTag("tag:yaml.org,2002:int", {
+  implicit: true,
+  implicitFirstChars: [
+    "-",
+    "+",
+    ..."0123456789"
+  ],
+  resolve: resolveYamlInteger$2,
+  identify: (object) => Number.isInteger(object) && !Object.is(object, -0) && object.toString(10).indexOf("e") < 0,
+  represent: (object) => object.toString(10)
+});
+var YAML_INTEGER_IMPLICIT_PATTERN = /* @__PURE__ */ new RegExp("^-?(?:0|[1-9][0-9]*)$");
+var YAML_INTEGER_EXPLICIT_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?0b[0-1]+|[-+]?0o[0-7]+|[-+]?0x[0-9a-fA-F]+|[-+]?[0-9]+)$");
+function parseYamlInteger$1(source) {
+  let value = source;
+  let sign2 = 1;
+  if (value[0] === "-" || value[0] === "+") {
+    if (value[0] === "-") sign2 = -1;
+    value = value.slice(1);
+  }
+  if (value.startsWith("0b")) return sign2 * parseInt(value.slice(2), 2);
+  if (value.startsWith("0o")) return sign2 * parseInt(value.slice(2), 8);
+  if (value.startsWith("0x")) return sign2 * parseInt(value.slice(2), 16);
+  return sign2 * parseInt(value, 10);
+}
+function resolveYamlInteger$1(source, isExplicit) {
+  if (isExplicit) {
+    if (!YAML_INTEGER_EXPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
+  } else if (!YAML_INTEGER_IMPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
+  const result = parseYamlInteger$1(source);
+  return Number.isFinite(result) ? result : NOT_RESOLVED;
+}
+var intJsonTag = defineScalarTag("tag:yaml.org,2002:int", {
+  implicit: true,
+  implicitFirstChars: ["-", ..."0123456789"],
+  resolve: resolveYamlInteger$1,
+  identify: (object) => Number.isInteger(object) && !Object.is(object, -0) && object.toString(10).indexOf("e") < 0,
+  represent: (object) => object.toString(10)
+});
+var YAML_INTEGER_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?0b[0-1_]+|[-+]?0[0-7_]+|[-+]?0x[0-9a-fA-F_]+|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+|[-+]?(?:0|[1-9][0-9_]*))$");
+function parseYamlInteger(source) {
+  let value = source.replace(/_/g, "");
+  let sign2 = 1;
+  if (value[0] === "-" || value[0] === "+") {
+    if (value[0] === "-") sign2 = -1;
+    value = value.slice(1);
+  }
+  if (value.startsWith("0b")) return sign2 * parseInt(value.slice(2), 2);
+  if (value.startsWith("0x")) return sign2 * parseInt(value.slice(2), 16);
+  if (value.includes(":")) {
+    let result = 0;
+    for (const part of value.split(":")) result = result * 60 + Number(part);
+    return sign2 * result;
+  }
+  if (value !== "0" && value[0] === "0") return sign2 * parseInt(value, 8);
+  return sign2 * parseInt(value, 10);
+}
+function resolveYamlInteger(source) {
+  if (!YAML_INTEGER_PATTERN.test(source)) return NOT_RESOLVED;
+  const result = parseYamlInteger(source);
+  return Number.isFinite(result) ? result : NOT_RESOLVED;
+}
+var intYaml11Tag = defineScalarTag("tag:yaml.org,2002:int", {
+  implicit: true,
+  implicitFirstChars: [
+    "-",
+    "+",
+    ..."0123456789"
+  ],
+  resolve: resolveYamlInteger,
+  identify: (object) => Number.isInteger(object) && !Object.is(object, -0) && object.toString(10).indexOf("e") < 0,
+  represent: (object) => object.toString(10)
+});
+var YAML_FLOAT_PATTERN$1 = /* @__PURE__ */ new RegExp("^(?:[-+]?[0-9]+(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?|[-+]?\\.[0-9]+(?:[eE][-+]?[0-9]+)?|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
+var YAML_FLOAT_SPECIAL_PATTERN$1 = /* @__PURE__ */ new RegExp("^(?:[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
+function resolveYamlFloat$2(source) {
+  if (!YAML_FLOAT_PATTERN$1.test(source)) return NOT_RESOLVED;
+  let value = source.toLowerCase();
+  const sign2 = value[0] === "-" ? -1 : 1;
+  if ("+-".includes(value[0])) value = value.slice(1);
+  if (value === ".inf") return sign2 === 1 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
+  if (value === ".nan") return NaN;
+  const result = sign2 * parseFloat(value);
+  if (Number.isFinite(result) || YAML_FLOAT_SPECIAL_PATTERN$1.test(source)) return result;
+  return NOT_RESOLVED;
+}
+function representYamlFloat$2(object) {
+  if (isNaN(object)) return ".nan";
+  if (object === Number.POSITIVE_INFINITY) return ".inf";
+  if (object === Number.NEGATIVE_INFINITY) return "-.inf";
+  if (Object.is(object, -0)) return "-0.0";
+  const result = object.toString(10);
+  return /^[-+]?[0-9]+e/.test(result) ? result.replace("e", ".e") : result;
+}
+var floatCoreTag = defineScalarTag("tag:yaml.org,2002:float", {
+  implicit: true,
+  implicitFirstChars: [
+    "-",
+    "+",
+    ".",
+    ..."0123456789"
+  ],
+  resolve: resolveYamlFloat$2,
+  identify: (object) => typeof object === "number" && (!Number.isInteger(object) || Object.is(object, -0) || object.toString(10).indexOf("e") >= 0),
+  represent: representYamlFloat$2
+});
+var YAML_FLOAT_IMPLICIT_PATTERN = /* @__PURE__ */ new RegExp("^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?$");
+var YAML_FLOAT_EXPLICIT_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?[0-9]+(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?|[-+]?\\.[0-9]+(?:[eE][-+]?[0-9]+)?|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
+function resolveYamlFloat$1(source, isExplicit) {
+  if (isExplicit) {
+    if (!YAML_FLOAT_EXPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
+    let value = source.toLowerCase();
+    const sign2 = value[0] === "-" ? -1 : 1;
+    if ("+-".includes(value[0])) value = value.slice(1);
+    if (value === ".inf") return sign2 === 1 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
+    if (value === ".nan") return NaN;
+    const result2 = sign2 * parseFloat(value);
+    return Number.isFinite(result2) ? result2 : NOT_RESOLVED;
+  }
+  if (!YAML_FLOAT_IMPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
+  const result = Number(source);
+  if (Number.isFinite(result)) return result;
+  return NOT_RESOLVED;
+}
+function representYamlFloat$1(object) {
+  if (isNaN(object)) return ".nan";
+  if (object === Number.POSITIVE_INFINITY) return ".inf";
+  if (object === Number.NEGATIVE_INFINITY) return "-.inf";
+  if (Object.is(object, -0)) return "-0.0";
+  const result = object.toString(10);
+  return /^[-+]?[0-9]+e/.test(result) ? result.replace("e", ".e") : result;
+}
+var floatJsonTag = defineScalarTag("tag:yaml.org,2002:float", {
+  implicit: true,
+  implicitFirstChars: ["-", ..."0123456789"],
+  resolve: resolveYamlFloat$1,
+  identify: (object) => typeof object === "number" && (!Number.isInteger(object) || Object.is(object, -0) || object.toString(10).indexOf("e") >= 0),
+  represent: representYamlFloat$1
+});
+var YAML_FLOAT_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?(?:(?:[0-9][0-9_]*)?\\.[0-9_]*)(?:[eE][-+][0-9]+)?|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
+var YAML_FLOAT_SPECIAL_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
+function resolveYamlFloat(source) {
+  if (!YAML_FLOAT_PATTERN.test(source)) return NOT_RESOLVED;
+  let value = source.toLowerCase().replace(/_/g, "");
+  const sign2 = value[0] === "-" ? -1 : 1;
+  if ("+-".includes(value[0])) value = value.slice(1);
+  if (value === ".inf") return sign2 === 1 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
+  if (value === ".nan") return NaN;
+  let result = 0;
+  if (value.includes(":")) {
+    for (const part of value.split(":")) result = result * 60 + Number(part);
+    result *= sign2;
+  } else result = sign2 * parseFloat(value);
+  if (Number.isFinite(result) || YAML_FLOAT_SPECIAL_PATTERN.test(source)) return result;
+  return NOT_RESOLVED;
+}
+function representYamlFloat(object) {
+  if (isNaN(object)) return ".nan";
+  if (object === Number.POSITIVE_INFINITY) return ".inf";
+  if (object === Number.NEGATIVE_INFINITY) return "-.inf";
+  if (Object.is(object, -0)) return "-0.0";
+  const result = object.toString(10);
+  return /^[-+]?[0-9]+e/.test(result) ? result.replace("e", ".e") : result;
+}
+var floatYaml11Tag = defineScalarTag("tag:yaml.org,2002:float", {
+  implicit: true,
+  implicitFirstChars: [
+    "-",
+    "+",
+    ".",
+    ..."0123456789"
+  ],
+  resolve: resolveYamlFloat,
+  identify: (object) => typeof object === "number" && (!Number.isInteger(object) || Object.is(object, -0) || object.toString(10).indexOf("e") >= 0),
+  represent: representYamlFloat
+});
+var mergeTag = defineScalarTag("tag:yaml.org,2002:merge", {
+  implicit: true,
+  implicitFirstChars: ["<"],
+  resolve: (source, isExplicit) => {
+    if (source === "<<" || isExplicit && source === "") return "<<";
+    return NOT_RESOLVED;
+  },
+  identify: () => false
+});
+var BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/;
+function resolveYamlBinary(source) {
+  const input = source.replace(/\s/g, "");
+  if (input.length % 4 !== 0 || !BASE64_PATTERN.test(input)) return NOT_RESOLVED;
+  const binary = atob(input);
+  const result = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) result[index] = binary.charCodeAt(index);
+  return result;
+}
+function representYamlBinary(object) {
+  let binary = "";
+  for (let index = 0; index < object.length; index++) binary += String.fromCharCode(object[index]);
+  return btoa(binary);
+}
+var binaryTag = defineScalarTag("tag:yaml.org,2002:binary", {
+  resolve: resolveYamlBinary,
+  identify: (object) => Object.prototype.toString.call(object) === "[object Uint8Array]",
+  represent: representYamlBinary
+});
+var YAML_DATE_REGEXP = /* @__PURE__ */ new RegExp("^([0-9][0-9][0-9][0-9])-([0-9][0-9])-([0-9][0-9])$");
+var YAML_TIMESTAMP_REGEXP = /* @__PURE__ */ new RegExp("^([0-9][0-9][0-9][0-9])-([0-9][0-9]?)-([0-9][0-9]?)(?:[Tt]|[ \\t]+)([0-9][0-9]?):([0-9][0-9]):([0-9][0-9])(?:\\.([0-9]*))?(?:[ \\t]*(Z|([-+])([0-9][0-9]?)(?::([0-9][0-9]))?))?$");
+function makeUtcDate(year2, month, day, hour = 0, minute = 0, second = 0, fraction = 0) {
+  const date2 = new Date(Date.UTC(year2, month, day, hour, minute, second, fraction));
+  date2.setUTCFullYear(year2, month, day);
+  return date2;
+}
+function resolveYamlTimestamp(source) {
+  let match4 = YAML_DATE_REGEXP.exec(source);
+  if (match4 === null) match4 = YAML_TIMESTAMP_REGEXP.exec(source);
+  if (match4 === null) return NOT_RESOLVED;
+  const year2 = +match4[1];
+  const month = +match4[2] - 1;
+  const day = +match4[3];
+  if (!match4[4]) {
+    const date3 = makeUtcDate(year2, month, day);
+    if (date3.getUTCFullYear() !== year2 || date3.getUTCMonth() !== month || date3.getUTCDate() !== day) return NOT_RESOLVED;
+    return date3;
+  }
+  const hour = +match4[4];
+  const minute = +match4[5];
+  const second = +match4[6];
+  let fraction = 0;
+  if (hour > 23 || minute > 59 || second > 59) return NOT_RESOLVED;
+  if (match4[7]) {
+    let value = match4[7].slice(0, 3);
+    while (value.length < 3) value += "0";
+    fraction = +value;
+  }
+  const date2 = makeUtcDate(year2, month, day, hour, minute, second, fraction);
+  if (date2.getUTCFullYear() !== year2 || date2.getUTCMonth() !== month || date2.getUTCDate() !== day) return NOT_RESOLVED;
+  if (match4[9]) {
+    const offsetHour = +match4[10];
+    const offsetMinute = +(match4[11] || 0);
+    if (offsetHour > 23 || offsetMinute > 59) return NOT_RESOLVED;
+    const offset = (offsetHour * 60 + offsetMinute) * 6e4;
+    date2.setTime(date2.getTime() - (match4[9] === "-" ? -offset : offset));
+  }
+  return date2;
+}
+var timestampTag = defineScalarTag("tag:yaml.org,2002:timestamp", {
+  implicit: true,
+  implicitFirstChars: [..."0123456789"],
+  resolve: resolveYamlTimestamp,
+  identify: (object) => object instanceof Date,
+  represent: (object) => object.toISOString()
+});
+var seqTag = defineSequenceTag("tag:yaml.org,2002:seq", {
+  create: () => [],
+  addItem: (container, item) => {
+    container.push(item);
+  },
+  identify: Array.isArray
+});
+function isPlainObject3(data) {
+  if (data === null || typeof data !== "object" || Array.isArray(data)) return false;
+  const prototype = Object.getPrototypeOf(data);
+  return prototype === null || prototype === Object.prototype;
+}
+function pick(object, keys) {
+  const result = {};
+  for (const key of keys) if (object[key] !== void 0) result[key] = object[key];
+  return result;
+}
+var omapTag = defineSequenceTag("tag:yaml.org,2002:omap", {
+  create: () => ({
+    list: [],
+    seen: /* @__PURE__ */ new Set()
+  }),
+  addItem: (carrier, item) => {
+    let key;
+    if (item instanceof Map) {
+      if (item.size !== 1) return "cannot resolve an ordered map item";
+      key = item.keys().next().value;
+    } else if (isPlainObject3(item)) {
+      const itemKeys = Object.keys(item);
+      if (itemKeys.length !== 1) return "cannot resolve an ordered map item";
+      key = itemKeys[0];
+    } else return "cannot resolve an ordered map item";
+    if (carrier.seen.has(key)) return "duplicate key in ordered map";
+    carrier.seen.add(key);
+    carrier.list.push(item);
+    return "";
+  },
+  finalize: (carrier) => carrier.list,
+  identify: () => false
+});
+var pairsTag = defineSequenceTag("tag:yaml.org,2002:pairs", {
+  create: () => [],
+  addItem: (container, item) => {
+    if (item instanceof Map) {
+      if (item.size !== 1) return "cannot resolve a pairs item";
+      container.push(item.entries().next().value);
+      return "";
+    }
+    if (Object.prototype.toString.call(item) !== "[object Object]") return "cannot resolve a pairs item";
+    const object = item;
+    const keys = Object.keys(object);
+    if (keys.length !== 1) return "cannot resolve a pairs item";
+    container.push([keys[0], object[keys[0]]]);
+    return "";
+  },
+  identify: () => false
+});
+var mapTag = defineMappingTag("tag:yaml.org,2002:map", {
+  create: () => ({}),
+  identify: isPlainObject3,
+  represent: (o7) => {
+    const map4 = /* @__PURE__ */ new Map();
+    for (const key of Object.keys(o7)) map4.set(key, o7[key]);
+    return map4;
+  },
+  addPair: (container, key, value) => {
+    if (key !== null && typeof key === "object") return "object-based map does not support complex keys";
+    const normalizedKey = String(key);
+    if (normalizedKey === "__proto__") Object.defineProperty(container, normalizedKey, {
+      value,
+      enumerable: true,
+      configurable: true,
+      writable: true
+    });
+    else container[normalizedKey] = value;
+    return "";
+  },
+  has: (container, key) => {
+    if (key !== null && typeof key === "object") return false;
+    return Object.prototype.hasOwnProperty.call(container, String(key));
+  },
+  keys: (container) => Object.keys(container),
+  get: (container, key) => {
+    const normalizedKey = String(key);
+    if (!Object.prototype.hasOwnProperty.call(container, normalizedKey)) return null;
+    return container[normalizedKey];
+  }
+});
+var setTag = defineMappingTag("tag:yaml.org,2002:set", {
+  create: () => /* @__PURE__ */ new Set(),
+  identify: (data) => data instanceof Set,
+  represent: (data) => {
+    const map4 = /* @__PURE__ */ new Map();
+    for (const key of data) map4.set(key, null);
+    return map4;
+  },
+  addPair: (container, key, value) => {
+    if (value !== null) return "cannot resolve a set item";
+    container.add(key);
+    return "";
+  },
+  has: (container, key) => container.has(key),
+  keys: (container) => container.keys(),
+  get: () => null
+});
+function createTagDefinitionMap() {
+  return {
+    scalar: /* @__PURE__ */ Object.create(null),
+    sequence: /* @__PURE__ */ Object.create(null),
+    mapping: /* @__PURE__ */ Object.create(null)
+  };
+}
+function createTagDefinitionListMap() {
+  return {
+    scalar: [],
+    sequence: [],
+    mapping: []
+  };
+}
+function compileTags(tags2) {
+  const result = [];
+  for (const tag of tags2) {
+    let index = result.length;
+    for (let previousIndex = 0; previousIndex < result.length; previousIndex++) {
+      const previous = result[previousIndex];
+      if (previous.nodeKind === tag.nodeKind && previous.tagName === tag.tagName && previous.matchByTagPrefix === tag.matchByTagPrefix) {
+        index = previousIndex;
+        break;
+      }
+    }
+    result[index] = tag;
+  }
+  return result;
+}
+var Schema2 = class Schema3 {
+  tags;
+  /** @internal */
+  implicitScalarTags;
+  /**
+  * Dispatch implicit scalar resolvers by `source.charAt(0)`. Each bucket holds
+  * the resolvers that may match that key, in schema order; a key absent from
+  * the map uses
+  * {@link Schema.implicitScalarAnyFirstChar}
+  * (resolvers that declared no first-char constraint, so they apply to any
+  * first character).
+  */
+  implicitScalarByFirstChar;
+  implicitScalarAnyFirstChar;
+  /**
+  * The default scalar tag (`!!str`), resolved once so the composer's fallback
+  * for unresolved plain scalars avoids a keyed lookup per scalar.
+  *
+  * @internal
+  */
+  defaultScalarTag;
+  /**
+  * The default container tags (`!!seq` / `!!map`), used by the dumper: when a
+  * value is identified by its default tag, the tag is implicit and not
+  * printed. Undefined if the schema does not define them (then such values
+  * can't be dumped).
+  *
+  * @internal
+  */
+  defaultSequenceTag;
+  /** @internal */
+  defaultMappingTag;
+  exact;
+  prefix;
+  constructor(tags2) {
+    const compiledTags = compileTags(tags2);
+    const implicitScalarTags = [];
+    const exact = createTagDefinitionMap();
+    const prefix3 = createTagDefinitionListMap();
+    for (const tag of compiledTags) {
+      if (tag.nodeKind === "scalar" && tag.implicit) {
+        if (tag.matchByTagPrefix) throw new Error("Implicit scalar tags cannot match by tag prefix");
+        implicitScalarTags.push(tag);
+      }
+      switch (tag.nodeKind) {
+        case "scalar":
+          if (tag.matchByTagPrefix) prefix3.scalar.push(tag);
+          else exact.scalar[tag.tagName] = tag;
+          break;
+        case "sequence":
+          if (tag.matchByTagPrefix) prefix3.sequence.push(tag);
+          else exact.sequence[tag.tagName] = tag;
+          break;
+        case "mapping":
+          if (tag.matchByTagPrefix) prefix3.mapping.push(tag);
+          else exact.mapping[tag.tagName] = tag;
+      }
+    }
+    const implicitScalarAnyFirstChar = implicitScalarTags.filter((tag) => tag.implicitFirstChars === null);
+    const keys = /* @__PURE__ */ new Set();
+    for (const tag of implicitScalarTags) if (tag.implicitFirstChars !== null) for (const key of tag.implicitFirstChars) keys.add(key);
+    const implicitScalarByFirstChar = /* @__PURE__ */ new Map();
+    for (const key of keys) implicitScalarByFirstChar.set(key, implicitScalarTags.filter((tag) => tag.implicitFirstChars === null || tag.implicitFirstChars.indexOf(key) !== -1));
+    const defaultScalarTag = exact.scalar["tag:yaml.org,2002:str"];
+    if (!defaultScalarTag) throw new Error("schema does not define the default scalar tag (tag:yaml.org,2002:str)");
+    this.tags = compiledTags;
+    this.implicitScalarTags = implicitScalarTags;
+    this.implicitScalarByFirstChar = implicitScalarByFirstChar;
+    this.implicitScalarAnyFirstChar = implicitScalarAnyFirstChar;
+    this.defaultScalarTag = defaultScalarTag;
+    this.defaultSequenceTag = exact.sequence["tag:yaml.org,2002:seq"];
+    this.defaultMappingTag = exact.mapping["tag:yaml.org,2002:map"];
+    this.exact = exact;
+    this.prefix = prefix3;
+  }
+  /** @internal */
+  lookupScalarTag(tagName) {
+    const exactTag = this.exact.scalar[tagName];
+    if (exactTag) return exactTag;
+    for (const tag of this.prefix.scalar) if (tagName.startsWith(tag.tagName)) return tag;
+  }
+  /** @internal */
+  lookupSequenceTag(tagName) {
+    const exactTag = this.exact.sequence[tagName];
+    if (exactTag) return exactTag;
+    for (const tag of this.prefix.sequence) if (tagName.startsWith(tag.tagName)) return tag;
+  }
+  /** @internal */
+  lookupMappingTag(tagName) {
+    const exactTag = this.exact.mapping[tagName];
+    if (exactTag) return exactTag;
+    for (const tag of this.prefix.mapping) if (tagName.startsWith(tag.tagName)) return tag;
+  }
+  /** @internal */
+  resolveImplicitScalarTag(source) {
+    const candidates = this.implicitScalarByFirstChar.get(source.charAt(0)) ?? this.implicitScalarAnyFirstChar;
+    for (const tag2 of candidates) {
+      const value = tag2.resolve(source, false, tag2.tagName);
+      if (value !== NOT_RESOLVED) return {
+        value,
+        tag: tag2
+      };
+    }
+    const tag = this.defaultScalarTag;
+    return {
+      value: tag.resolve(source, false, tag.tagName),
+      tag
+    };
+  }
+  /**
+  * Creates a new schema with the specified tags added. If a tag already
+  * exists, it is replaced by the specified tag.
+  *
+  * @example
+  *
+  * ```javascript
+  * import { CORE_SCHEMA, mergeTag, realMapTag } from 'js-yaml'
+  *
+  * const schema = CORE_SCHEMA.withTags(mergeTag, realMapTag)
+  * ```
+  */
+  withTags(...tags2) {
+    let flatTags = [];
+    for (const tag of tags2) flatTags = flatTags.concat(tag);
+    return new Schema3([...this.tags, ...flatTags]);
+  }
+};
+var FAILSAFE_SCHEMA = new Schema2([
+  strTag,
+  seqTag,
+  mapTag
+]);
+var JSON_SCHEMA = new Schema2([
+  ...FAILSAFE_SCHEMA.tags,
+  nullJsonTag,
+  boolJsonTag,
+  intJsonTag,
+  floatJsonTag
+]);
+var CORE_SCHEMA = new Schema2([
+  ...FAILSAFE_SCHEMA.tags,
+  nullCoreTag,
+  boolCoreTag,
+  intCoreTag,
+  floatCoreTag
+]);
+var YAML11_SCHEMA = new Schema2([
+  ...FAILSAFE_SCHEMA.tags,
+  nullYaml11Tag,
+  boolYaml11Tag,
+  intYaml11Tag,
+  floatYaml11Tag,
+  timestampTag,
+  mergeTag,
+  binaryTag,
+  omapTag,
+  pairsTag,
+  setTag
+]);
+var DUMP_SCHEMA = YAML11_SCHEMA.withTags({
+  ...intYaml11Tag,
+  resolve: (source, isExplicit, tagName) => {
+    const result = intYaml11Tag.resolve(source, isExplicit, tagName);
+    return result === NOT_RESOLVED ? intCoreTag.resolve(source, isExplicit, tagName) : result;
+  }
+}, {
+  ...floatYaml11Tag,
+  resolve: (source, isExplicit, tagName) => {
+    const result = floatYaml11Tag.resolve(source, isExplicit, tagName);
+    return result === NOT_RESOLVED ? floatCoreTag.resolve(source, isExplicit, tagName) : result;
+  }
+});
+var realMapTag = defineMappingTag("tag:yaml.org,2002:map", {
+  create: () => /* @__PURE__ */ new Map(),
+  addPair: (container, key, value) => {
+    container.set(key, value);
+    return "";
+  },
+  has: (container, key) => container.has(key),
+  keys: (container) => container.keys(),
+  get: (container, key) => container.get(key),
+  identify: (data) => data instanceof Map || isPlainObject3(data),
+  represent: (data) => {
+    if (data instanceof Map) return data;
+    const map4 = /* @__PURE__ */ new Map();
+    const obj = data;
+    for (const key of Object.keys(obj)) map4.set(key, obj[key]);
+    return map4;
+  }
+});
+function normalizeKey(key) {
+  if (Array.isArray(key)) {
+    const array = Array.prototype.slice.call(key);
+    for (let index = 0; index < array.length; index++) {
+      if (Array.isArray(array[index])) return null;
+      if (typeof array[index] === "object" && Object.prototype.toString.call(array[index]) === "[object Object]") array[index] = "[object Object]";
+    }
+    return String(array);
+  }
+  if (typeof key === "object" && Object.prototype.toString.call(key) === "[object Object]") return "[object Object]";
+  return String(key);
+}
+var legacyMapTag = defineMappingTag("tag:yaml.org,2002:map", {
+  create: () => ({}),
+  identify: isPlainObject3,
+  represent: (o7) => {
+    const map4 = /* @__PURE__ */ new Map();
+    for (const key of Object.keys(o7)) map4.set(key, o7[key]);
+    return map4;
+  },
+  addPair: (container, key, value) => {
+    const normalizedKey = normalizeKey(key);
+    if (normalizedKey === null) return "nested arrays are not supported inside keys";
+    if (normalizedKey === "__proto__") Object.defineProperty(container, normalizedKey, {
+      value,
+      enumerable: true,
+      configurable: true,
+      writable: true
+    });
+    else container[normalizedKey] = value;
+    return "";
+  },
+  has: (container, key) => {
+    const normalizedKey = normalizeKey(key);
+    return normalizedKey !== null && Object.prototype.hasOwnProperty.call(container, normalizedKey);
+  },
+  keys: (container) => Object.keys(container),
+  get: (container, key) => {
+    const normalizedKey = String(key);
+    if (!Object.prototype.hasOwnProperty.call(container, normalizedKey)) return null;
+    return container[normalizedKey];
+  }
+});
+var DEFAULT_SNIPPET_OPTIONS = {
+  maxLength: 79,
+  indent: 1,
+  linesBefore: 3,
+  linesAfter: 2
+};
+function getLine(buffer3, lineStart, lineEnd, position, maxLineLength) {
+  let head = "";
+  let tail = "";
+  const maxHalfLength = Math.floor(maxLineLength / 2) - 1;
+  if (position - lineStart > maxHalfLength) {
+    head = " ... ";
+    lineStart = position - maxHalfLength + head.length;
+  }
+  if (lineEnd - position > maxHalfLength) {
+    tail = " ...";
+    lineEnd = position + maxHalfLength - tail.length;
+  }
+  return {
+    str: head + buffer3.slice(lineStart, lineEnd).replace(/\t/g, "\u2192") + tail,
+    pos: position - lineStart + head.length
+  };
+}
+function padStart(string, max) {
+  return " ".repeat(Math.max(max - string.length, 0)) + string;
+}
+function makeSnippet(mark, options) {
+  if (!mark.buffer) return null;
+  const opts = {
+    ...DEFAULT_SNIPPET_OPTIONS,
+    ...options
+  };
+  const re = /\r?\n|\r|\0/g;
+  const lineStarts = [0];
+  const lineEnds = [];
+  let match4;
+  let foundLineNo = -1;
+  while (match4 = re.exec(mark.buffer)) {
+    lineEnds.push(match4.index);
+    lineStarts.push(match4.index + match4[0].length);
+    if (mark.position <= match4.index && foundLineNo < 0) foundLineNo = lineStarts.length - 2;
+  }
+  if (foundLineNo < 0) foundLineNo = lineStarts.length - 1;
+  let result = "";
+  const lineNoLength = Math.min(mark.line + opts.linesAfter, lineEnds.length).toString().length;
+  const maxLineLength = opts.maxLength - (opts.indent + lineNoLength + 3);
+  for (let i9 = 1; i9 <= opts.linesBefore; i9++) {
+    if (foundLineNo - i9 < 0) break;
+    const line2 = getLine(mark.buffer, lineStarts[foundLineNo - i9], lineEnds[foundLineNo - i9], mark.position - (lineStarts[foundLineNo] - lineStarts[foundLineNo - i9]), maxLineLength);
+    result = `${" ".repeat(opts.indent)}${padStart((mark.line - i9 + 1).toString(), lineNoLength)} | ${line2.str}
+${result}`;
+  }
+  const line = getLine(mark.buffer, lineStarts[foundLineNo], lineEnds[foundLineNo], mark.position, maxLineLength);
+  result += `${" ".repeat(opts.indent)}${padStart((mark.line + 1).toString(), lineNoLength)} | ${line.str}
+`;
+  result += `${"-".repeat(opts.indent + lineNoLength + 3 + line.pos)}^
+`;
+  for (let i9 = 1; i9 <= opts.linesAfter; i9++) {
+    if (foundLineNo + i9 >= lineEnds.length) break;
+    const line2 = getLine(mark.buffer, lineStarts[foundLineNo + i9], lineEnds[foundLineNo + i9], mark.position - (lineStarts[foundLineNo] - lineStarts[foundLineNo + i9]), maxLineLength);
+    result += `${" ".repeat(opts.indent)}${padStart((mark.line + i9 + 1).toString(), lineNoLength)} | ${line2.str}
+`;
+  }
+  return result.replace(/\n$/, "");
+}
+function formatError(exception, compact) {
+  let where2 = "";
+  if (!exception.mark) return exception.reason;
+  if (exception.mark.name) where2 += `in "${exception.mark.name}" `;
+  where2 += `(${exception.mark.line + 1}:${exception.mark.column + 1})`;
+  if (!compact && exception.mark.snippet) where2 += `
+
+${exception.mark.snippet}`;
+  return `${exception.reason} ${where2}`;
+}
+var YAMLException = class YAMLException2 extends Error {
+  reason;
+  mark;
+  /**
+  * Optional `mark` contains source snippet data. Usually, use
+  * {@link YAMLException.throwAt} instead of passing it directly.
+  */
+  constructor(reason, mark) {
+    super();
+    this.name = "YAMLException";
+    this.reason = reason;
+    this.mark = mark;
+    this.message = formatError(this, false);
+    if (Error.captureStackTrace) Error.captureStackTrace(this, this.constructor);
+  }
+  /**
+  * Returns the formatted error, omitting the source snippet in compact mode.
+  */
+  toString(compact) {
+    return `${this.name}: ${formatError(this, compact)}`;
+  }
+  /**
+  * Builds a YAMLException with a source snippet and throws it. `source` is
+  * the raw input text; `position` is an offset into it.
+  */
+  static throwAt(source, position, message, filename = "") {
+    let line = 0;
+    let lineStart = 0;
+    for (let index = 0; index < position; index++) {
+      const ch = source.charCodeAt(index);
+      if (ch === 10) {
+        line++;
+        lineStart = index + 1;
+      } else if (ch === 13) {
+        line++;
+        if (source.charCodeAt(index + 1) === 10) index++;
+        lineStart = index + 1;
+      }
+    }
+    const mark = {
+      name: filename,
+      buffer: source,
+      position,
+      line,
+      column: position - lineStart
+    };
+    mark.snippet = makeSnippet(mark);
+    throw new YAMLException2(message, mark);
+  }
+};
+var EVENT_ID = {
+  DOCUMENT: 1,
+  SEQUENCE: 2,
+  MAPPING: 3,
+  SCALAR: 4,
+  ALIAS: 5,
+  POP: 6
+};
+var SCALAR_STYLE = {
+  PLAIN: 1,
+  SINGLE_QUOTED: 2,
+  DOUBLE_QUOTED: 3,
+  LITERAL_BLOCK: 4,
+  FOLDED_BLOCK: 5
+};
+var COLLECTION_STYLE = {
+  BLOCK: 1,
+  FLOW: 2
+};
+var CHOMPING_MODE = {
+  CLIP: 1,
+  STRIP: 2,
+  KEEP: 3
+};
+var NO_RANGE$3 = -1;
+function simpleEscapeSequence(c9) {
+  switch (c9) {
+    case 48:
+      return "\0";
+    case 97:
+      return "\x07";
+    case 98:
+      return "\b";
+    case 116:
+      return "	";
+    case 9:
+      return "	";
+    case 110:
+      return "\n";
+    case 118:
+      return "\v";
+    case 102:
+      return "\f";
+    case 114:
+      return "\r";
+    case 101:
+      return "\x1B";
+    case 32:
+      return " ";
+    case 34:
+      return '"';
+    case 47:
+      return "/";
+    case 92:
+      return "\\";
+    case 78:
+      return "\x85";
+    case 95:
+      return "\xA0";
+    case 76:
+      return "\u2028";
+    case 80:
+      return "\u2029";
+    default:
+      return "";
+  }
+}
+var simpleEscapeCheck = new Array(256);
+var simpleEscapeMap = new Array(256);
+for (let i9 = 0; i9 < 256; i9++) {
+  simpleEscapeCheck[i9] = simpleEscapeSequence(i9) ? 1 : 0;
+  simpleEscapeMap[i9] = simpleEscapeSequence(i9);
+}
+function charFromCodepoint(c9) {
+  if (c9 <= 65535) return String.fromCharCode(c9);
+  return String.fromCharCode((c9 - 65536 >> 10) + 55296, (c9 - 65536 & 1023) + 56320);
+}
+function fromHexCode$1(c9) {
+  if (c9 >= 48 && c9 <= 57) return c9 - 48;
+  return (c9 | 32) - 97 + 10;
+}
+function escapedHexLen$1(c9) {
+  if (c9 === 120) return 2;
+  if (c9 === 117) return 4;
+  return 8;
+}
+function skipFoldedBreaks(input, position, end2) {
+  let breaks = 0;
+  while (position < end2) {
+    const ch = input.charCodeAt(position);
+    if (ch === 10) {
+      breaks++;
+      position++;
+    } else if (ch === 13) {
+      breaks++;
+      position++;
+      if (input.charCodeAt(position) === 10) position++;
+    } else if (ch === 32 || ch === 9) position++;
+    else break;
+  }
+  return {
+    position,
+    breaks
+  };
+}
+function foldedBreaks(count) {
+  if (count === 1) return " ";
+  return "\n".repeat(count - 1);
+}
+function getPlainValue(input, start, end2) {
+  let result = "";
+  let position = start;
+  let captureStart = start;
+  let captureEnd = start;
+  while (position < end2) {
+    const ch = input.charCodeAt(position);
+    if (ch === 10 || ch === 13) {
+      result += input.slice(captureStart, captureEnd);
+      const fold = skipFoldedBreaks(input, position, end2);
+      result += foldedBreaks(fold.breaks);
+      position = captureStart = captureEnd = fold.position;
+    } else {
+      position++;
+      if (ch !== 32 && ch !== 9) captureEnd = position;
+    }
+  }
+  return result + input.slice(captureStart, captureEnd);
+}
+function getSingleQuotedValue(input, start, end2) {
+  let result = "";
+  let position = start;
+  let captureStart = start;
+  let captureEnd = start;
+  while (position < end2) {
+    const ch = input.charCodeAt(position);
+    if (ch === 39) {
+      result += input.slice(captureStart, position) + "'";
+      position += 2;
+      captureStart = captureEnd = position;
+    } else if (ch === 10 || ch === 13) {
+      result += input.slice(captureStart, captureEnd);
+      const fold = skipFoldedBreaks(input, position, end2);
+      result += foldedBreaks(fold.breaks);
+      position = captureStart = captureEnd = fold.position;
+    } else {
+      position++;
+      if (ch !== 32 && ch !== 9) captureEnd = position;
+    }
+  }
+  return result + input.slice(captureStart, end2);
+}
+function getDoubleQuotedValue(input, start, end2) {
+  let result = "";
+  let position = start;
+  let captureStart = start;
+  let captureEnd = start;
+  while (position < end2) {
+    const ch = input.charCodeAt(position);
+    if (ch === 92) {
+      result += input.slice(captureStart, position);
+      position++;
+      const escaped = input.charCodeAt(position);
+      if (escaped === 10 || escaped === 13) position = skipFoldedBreaks(input, position, end2).position;
+      else if (escaped < 256 && simpleEscapeCheck[escaped]) {
+        result += simpleEscapeMap[escaped];
+        position++;
+      } else {
+        let hexLength = escapedHexLen$1(escaped);
+        let hexResult = 0;
+        for (; hexLength > 0; hexLength--) {
+          position++;
+          const digit2 = fromHexCode$1(input.charCodeAt(position));
+          hexResult = (hexResult << 4) + digit2;
+        }
+        result += charFromCodepoint(hexResult);
+        position++;
+      }
+      captureStart = captureEnd = position;
+    } else if (ch === 10 || ch === 13) {
+      result += input.slice(captureStart, captureEnd);
+      const fold = skipFoldedBreaks(input, position, end2);
+      result += foldedBreaks(fold.breaks);
+      position = captureStart = captureEnd = fold.position;
+    } else {
+      position++;
+      if (ch !== 32 && ch !== 9) captureEnd = position;
+    }
+  }
+  return result + input.slice(captureStart, end2);
+}
+function getBlockValue(input, start, end2, indent, chomping, folded) {
+  const textIndent = indent < 0 ? 0 : indent;
+  const region = input.slice(start, end2).replace(/\r\n?/g, "\n");
+  const lines = region === "" ? [] : (region.endsWith("\n") ? region.slice(0, -1) : region).split("\n");
+  let result = "";
+  let didReadContent = false;
+  let emptyLines = 0;
+  let atMoreIndented = false;
+  for (const line of lines) {
+    let column = 0;
+    while (column < textIndent && line.charCodeAt(column) === 32) column++;
+    if (indent < 0 || column >= line.length) {
+      emptyLines++;
+      continue;
+    }
+    const content = line.slice(textIndent);
+    const first = content.charCodeAt(0);
+    if (folded) {
+      if (first === 32 || first === 9) {
+        atMoreIndented = true;
+        result += "\n".repeat(didReadContent ? 1 + emptyLines : emptyLines);
+      } else if (atMoreIndented) {
+        atMoreIndented = false;
+        result += "\n".repeat(emptyLines + 1);
+      } else if (emptyLines === 0) {
+        if (didReadContent) result += " ";
+      } else result += "\n".repeat(emptyLines);
+    } else result += "\n".repeat(didReadContent ? 1 + emptyLines : emptyLines);
+    result += content;
+    didReadContent = true;
+    emptyLines = 0;
+  }
+  if (chomping === CHOMPING_MODE.KEEP) result += "\n".repeat(didReadContent ? 1 + emptyLines : emptyLines);
+  else if (chomping !== CHOMPING_MODE.STRIP) {
+    if (didReadContent) result += "\n";
+  }
+  return result;
+}
+function getScalarValue(input, scalar) {
+  if (scalar.valueStart === NO_RANGE$3) return "";
+  const { valueStart, valueEnd } = scalar;
+  if (scalar.fast) return input.slice(valueStart, valueEnd);
+  switch (scalar.style) {
+    case SCALAR_STYLE.SINGLE_QUOTED:
+      return getSingleQuotedValue(input, valueStart, valueEnd);
+    case SCALAR_STYLE.DOUBLE_QUOTED:
+      return getDoubleQuotedValue(input, valueStart, valueEnd);
+    case SCALAR_STYLE.LITERAL_BLOCK:
+      return getBlockValue(input, valueStart, valueEnd, scalar.indent, scalar.chomping, false);
+    case SCALAR_STYLE.FOLDED_BLOCK:
+      return getBlockValue(input, valueStart, valueEnd, scalar.indent, scalar.chomping, true);
+    default:
+      return getPlainValue(input, valueStart, valueEnd);
+  }
+}
+var DEFAULT_TAG_HANDLERS = Object.assign(/* @__PURE__ */ Object.create(null), {
+  "!": "!",
+  "!!": "tag:yaml.org,2002:"
+});
+var TAG_SUFFIX_CHARS = "-#;/?:@&=+$_.~*'()";
+var TAG_URI_CHARS = TAG_SUFFIX_CHARS + "!,[]";
+function tagPercentDecode(source) {
+  let result = "";
+  let index = 0;
+  while (index < source.length) {
+    if (source.charCodeAt(index) !== 37) {
+      result += source[index++];
+      continue;
+    }
+    let ch = parseInt(source.slice(index + 1, index + 3), 16);
+    index += 3;
+    if (ch >= 192) {
+      let remaining = ch < 224 ? 1 : ch < 240 ? 2 : 3;
+      ch &= (1 << 6 - remaining) - 1;
+      while (remaining-- > 0) {
+        ch = ch << 6 | parseInt(source.slice(index + 1, index + 3), 16) & 63;
+        index += 3;
+      }
+    }
+    if (ch < 65536) result += String.fromCharCode(ch);
+    else {
+      ch -= 65536;
+      result += String.fromCharCode(55296 | ch >> 10, 56320 | ch & 1023);
+    }
+  }
+  return result;
+}
+function tagNameFull(rawTag, tagHandlers) {
+  if (rawTag.startsWith("!<") && rawTag.endsWith(">")) return tagPercentDecode(rawTag.slice(2, -1));
+  const handleEnd = rawTag.indexOf("!", 1);
+  const handle = handleEnd === -1 ? "!" : rawTag.slice(0, handleEnd + 1);
+  return tagPercentDecode(tagHandlers?.[handle] ?? DEFAULT_TAG_HANDLERS[handle] ?? handle) + tagPercentDecode(rawTag.slice(handle.length));
+}
+var NO_RANGE$2 = -1;
+var MERGE_TAG_NAME = "tag:yaml.org,2002:merge";
+var DEFAULT_CONSTRUCTOR_OPTIONS = {
+  filename: "",
+  schema: CORE_SCHEMA,
+  json: false,
+  maxTotalMergeKeys: 1e4,
+  maxAliases: -1
+};
+function eventPosition$1(event) {
+  if ("tagStart" in event && event.tagStart !== NO_RANGE$2) return event.tagStart;
+  if ("anchorStart" in event && event.anchorStart !== NO_RANGE$2) return event.anchorStart;
+  if ("valueStart" in event && event.valueStart !== NO_RANGE$2) return event.valueStart;
+  if ("start" in event) return event.start;
+  return 0;
+}
+function throwError$1(state7, message) {
+  YAMLException.throwAt(state7.source, state7.position, message, state7.filename);
+}
+function finalizeCollection(state7, position, tag, carrier) {
+  try {
+    return tag.finalize(carrier);
+  } catch (error3) {
+    if (error3 instanceof YAMLException) throw error3;
+    YAMLException.throwAt(state7.source, position, error3 instanceof Error ? error3.message : String(error3), state7.filename);
+  }
+}
+function constructScalar(state7, event) {
+  const source = getScalarValue(state7.source, event);
+  const rawTag = event.tagStart === NO_RANGE$2 ? "" : state7.source.slice(event.tagStart, event.tagEnd);
+  const strTag2 = state7.schema.defaultScalarTag;
+  if (rawTag !== "") {
+    if (rawTag === "!") return {
+      value: source,
+      tag: strTag2
+    };
+    const tagName = tagNameFull(rawTag, state7.tagHandlers);
+    const scalarTag = state7.schema.lookupScalarTag(tagName);
+    if (scalarTag) {
+      const result = scalarTag.resolve(source, true, tagName);
+      if (result === NOT_RESOLVED) throwError$1(state7, `cannot resolve a node with !<${tagName}> explicit tag`);
+      return {
+        value: result,
+        tag: scalarTag
+      };
+    }
+    const collectionTagDef = state7.schema.lookupMappingTag(tagName) ?? state7.schema.lookupSequenceTag(tagName);
+    if (collectionTagDef) {
+      if (source !== "") throwError$1(state7, `cannot resolve a node with !<${tagName}> explicit tag`);
+      const carrier = collectionTagDef.create(tagName);
+      return {
+        value: collectionTagDef.carrierIsResult ? carrier : finalizeCollection(state7, state7.position, collectionTagDef, carrier),
+        tag: collectionTagDef
+      };
+    }
+    throwError$1(state7, `unknown scalar tag !<${tagName}>`);
+  }
+  if (event.style === SCALAR_STYLE.PLAIN) return state7.schema.resolveImplicitScalarTag(source);
+  return {
+    value: strTag2.resolve(source, false, strTag2.tagName),
+    tag: strTag2
+  };
+}
+function collectionTagName(state7, event, defaultTagName) {
+  const rawTag = event.tagStart === NO_RANGE$2 ? "" : state7.source.slice(event.tagStart, event.tagEnd);
+  return rawTag === "" || rawTag === "!" ? defaultTagName : tagNameFull(rawTag, state7.tagHandlers);
+}
+function isMappingTag(tag) {
+  return tag.nodeKind === "mapping";
+}
+function chargeMergeWork(state7) {
+  state7.totalMergeKeys++;
+  if (state7.maxTotalMergeKeys !== -1 && state7.totalMergeKeys > state7.maxTotalMergeKeys) throwError$1(state7, `merge keys exceeded maxTotalMergeKeys (${state7.maxTotalMergeKeys})`);
+}
+function mergeKeys(state7, frame, source, sourceTag) {
+  chargeMergeWork(state7);
+  for (const sourceKey of sourceTag.keys(source)) {
+    chargeMergeWork(state7);
+    if (frame.tag.has(frame.value, sourceKey)) continue;
+    const err = frame.tag.addPair(frame.value, sourceKey, sourceTag.get(source, sourceKey));
+    if (err) throwError$1(state7, err);
+    frame.overridable ??= /* @__PURE__ */ new Set();
+    frame.overridable.add(sourceKey);
+  }
+}
+function mergeSource(state7, frame, source, sourceTag) {
+  state7.position = frame.keyPosition;
+  if (isMappingTag(sourceTag)) mergeKeys(state7, frame, source, sourceTag);
+  else if (sourceTag.nodeKind === "sequence" && Array.isArray(source)) {
+    if (source.length > 100) throwError$1(state7, "abnormal merge sequence size");
+    for (const element of source) {
+      const elementTag = state7.nodeTags.get(element);
+      if (!elementTag) throwError$1(state7, "cannot merge mappings; the provided source object is unacceptable");
+      mergeKeys(state7, frame, element, elementTag);
+    }
+  } else throwError$1(state7, "cannot merge mappings; the provided source object is unacceptable");
+}
+function addMappingValue(state7, frame, key, value, tag) {
+  state7.position = frame.keyPosition;
+  if (frame.keyIsMerge) {
+    mergeSource(state7, frame, value, tag);
+    return;
+  }
+  if (!state7.json && frame.tag.has(frame.value, key) && !frame.overridable?.has(key)) throwError$1(state7, "duplicated mapping key");
+  const err = frame.tag.addPair(frame.value, key, value);
+  if (err) throwError$1(state7, err);
+  frame.overridable?.delete(key);
+}
+function addValue(state7, value, tag) {
+  const frame = state7.frames[state7.frames.length - 1];
+  if (frame.kind === "document") {
+    frame.value = value;
+    frame.hasValue = true;
+  } else if (frame.kind === "sequence") {
+    if (isMappingTag(tag)) state7.nodeTags.set(value, tag);
+    const err = frame.tag.addItem(frame.value, value, frame.index++);
+    if (err) throwError$1(state7, err);
+  } else if (frame.hasKey) {
+    const key = frame.key;
+    frame.key = void 0;
+    frame.hasKey = false;
+    addMappingValue(state7, frame, key, value, tag);
+  } else {
+    frame.key = value;
+    frame.keyPosition = state7.position;
+    frame.hasKey = true;
+    frame.keyIsMerge = tag.tagName === MERGE_TAG_NAME;
+  }
+}
+function storeAnchor(state7, event, value, tag, isValueFinal) {
+  if (event.anchorStart !== NO_RANGE$2) {
+    const anchor = {
+      value,
+      tag,
+      isValueFinal
+    };
+    state7.anchors.set(state7.source.slice(event.anchorStart, event.anchorEnd), anchor);
+    return anchor;
+  }
+  return null;
+}
+function constructFromEvents(events2, options) {
+  const state7 = {
+    ...DEFAULT_CONSTRUCTOR_OPTIONS,
+    ...options,
+    events: events2,
+    documents: [],
+    eventIndex: 0,
+    position: 0,
+    frames: [],
+    anchors: /* @__PURE__ */ new Map(),
+    nodeTags: /* @__PURE__ */ new Map(),
+    tagHandlers: /* @__PURE__ */ Object.create(null),
+    totalMergeKeys: 0,
+    aliasCount: 0
+  };
+  while (state7.eventIndex < state7.events.length) {
+    const event = state7.events[state7.eventIndex++];
+    state7.position = eventPosition$1(event);
+    switch (event.type) {
+      case EVENT_ID.DOCUMENT:
+        state7.anchors = /* @__PURE__ */ new Map();
+        state7.nodeTags = /* @__PURE__ */ new Map();
+        state7.aliasCount = 0;
+        state7.tagHandlers = /* @__PURE__ */ Object.create(null);
+        for (const directive of event.directives) if (directive.kind === "tag") state7.tagHandlers[directive.handle] = directive.prefix;
+        state7.frames.push({
+          kind: "document",
+          position: state7.position,
+          value: void 0,
+          hasValue: false
+        });
+        break;
+      case EVENT_ID.SCALAR: {
+        const { value, tag } = constructScalar(state7, event);
+        storeAnchor(state7, event, value, tag, true);
+        addValue(state7, value, tag);
+        break;
+      }
+      case EVENT_ID.SEQUENCE: {
+        const tagName = collectionTagName(state7, event, "tag:yaml.org,2002:seq");
+        const tag = state7.schema.lookupSequenceTag(tagName);
+        if (!tag) throwError$1(state7, `unknown sequence tag !<${tagName}>`);
+        const value = tag.create(tagName);
+        const anchor = storeAnchor(state7, event, value, tag, tag.carrierIsResult);
+        state7.frames.push({
+          kind: "sequence",
+          position: state7.position,
+          value,
+          tag,
+          anchor,
+          index: 0
+        });
+        break;
+      }
+      case EVENT_ID.MAPPING: {
+        const tagName = collectionTagName(state7, event, "tag:yaml.org,2002:map");
+        const tag = state7.schema.lookupMappingTag(tagName);
+        if (!tag) throwError$1(state7, `unknown mapping tag !<${tagName}>`);
+        const value = tag.create(tagName);
+        const anchor = storeAnchor(state7, event, value, tag, tag.carrierIsResult);
+        state7.frames.push({
+          kind: "mapping",
+          position: state7.position,
+          value,
+          tag,
+          anchor,
+          key: void 0,
+          keyPosition: state7.position,
+          hasKey: false,
+          keyIsMerge: false,
+          overridable: null
+        });
+        break;
+      }
+      case EVENT_ID.ALIAS: {
+        if (state7.maxAliases !== -1 && ++state7.aliasCount > state7.maxAliases) throwError$1(state7, `aliases exceeded maxAliases (${state7.maxAliases})`);
+        const name = state7.source.slice(event.anchorStart, event.anchorEnd);
+        const anchor = state7.anchors.get(name);
+        if (!anchor) throwError$1(state7, `unidentified alias "${name}"`);
+        if (!anchor.isValueFinal) throwError$1(state7, `recursive alias "${name}" is not supported for tag ${anchor.tag.tagName} because it uses finalize()`);
+        addValue(state7, anchor.value, anchor.tag);
+        break;
+      }
+      case EVENT_ID.POP: {
+        const frame = state7.frames.pop();
+        if (frame.kind === "mapping" && frame.hasKey) {
+          state7.position = frame.keyPosition;
+          throwError$1(state7, "incomplete mapping pair in event stream");
+        }
+        if (frame.kind === "document") state7.documents.push(frame.value);
+        else {
+          const value = frame.tag.carrierIsResult ? frame.value : finalizeCollection(state7, frame.position, frame.tag, frame.value);
+          if (frame.anchor) {
+            frame.anchor.value = value;
+            frame.anchor.isValueFinal = true;
+          }
+          addValue(state7, value, frame.tag);
+        }
+        break;
+      }
+    }
+  }
+  return state7.documents;
+}
+var NO_RANGE$1 = -1;
+var HAS_OWN = Object.prototype.hasOwnProperty;
+var CONTEXT_FLOW_IN = 1;
+var CONTEXT_FLOW_OUT = 2;
+var CONTEXT_BLOCK_IN = 3;
+var CONTEXT_BLOCK_OUT = 4;
+var PATTERN_NON_PRINTABLE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x84\x86-\x9F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]/;
+var PATTERN_FLOW_INDICATORS = /[,\[\]{}]/;
+var PATTERN_TAG_HANDLE = /^(?:!|!!|![0-9A-Za-z-]+!)$/;
+var NS_URI_CHAR = String.raw`(?:%[0-9A-Fa-f]{2}|[0-9A-Za-z\-#;/?:@&=+$,_.!~*'()\[\]])`;
+var NS_TAG_CHAR = String.raw`(?:%[0-9A-Fa-f]{2}|[0-9A-Za-z\-#;/?:@&=+$.~*'()_])`;
+var PATTERN_TAG_URI = new RegExp(`^(?:${NS_URI_CHAR})*$`);
+var PATTERN_TAG_SUFFIX = new RegExp(`^(?:${NS_TAG_CHAR})+$`);
+var PATTERN_TAG_PREFIX = new RegExp(`^(?:!(?:${NS_URI_CHAR})*|${NS_TAG_CHAR}(?:${NS_URI_CHAR})*)$`);
+var DEFAULT_PARSER_OPTIONS = {
+  filename: "",
+  maxDepth: 100
+};
+function addDocumentEvent(state7, explicitStart, explicitEnd) {
+  state7.events.push({
+    type: EVENT_ID.DOCUMENT,
+    explicitStart,
+    explicitEnd,
+    directives: state7.directives
+  });
+}
+function addSequenceEvent(state7, start, anchorStart, anchorEnd, tagStart, tagEnd, style) {
+  state7.events.push({
+    type: EVENT_ID.SEQUENCE,
+    start,
+    anchorStart,
+    anchorEnd,
+    tagStart,
+    tagEnd,
+    style
+  });
+}
+function addMappingEvent(state7, start, anchorStart, anchorEnd, tagStart, tagEnd, style) {
+  state7.events.push({
+    type: EVENT_ID.MAPPING,
+    start,
+    anchorStart,
+    anchorEnd,
+    tagStart,
+    tagEnd,
+    style
+  });
+}
+function insertFlowPairMappingEvent(state7, snapshot2) {
+  state7.events.splice(snapshot2.eventsLength, 0, {
+    type: EVENT_ID.MAPPING,
+    start: snapshot2.position,
+    anchorStart: NO_RANGE$1,
+    anchorEnd: NO_RANGE$1,
+    tagStart: NO_RANGE$1,
+    tagEnd: NO_RANGE$1,
+    style: COLLECTION_STYLE.FLOW
+  });
+}
+function addScalarEvent(state7, valueStart, valueEnd, anchorStart, anchorEnd, tagStart, tagEnd, style, chomping = CHOMPING_MODE.CLIP, indent = -1, fast = false) {
+  state7.events.push({
+    type: EVENT_ID.SCALAR,
+    valueStart,
+    valueEnd,
+    anchorStart,
+    anchorEnd,
+    tagStart,
+    tagEnd,
+    style,
+    chomping,
+    indent,
+    fast
+  });
+}
+function addAliasEvent(state7, anchorStart, anchorEnd) {
+  state7.events.push({
+    type: EVENT_ID.ALIAS,
+    anchorStart,
+    anchorEnd
+  });
+}
+function addPopEvent(state7) {
+  state7.events.push({ type: EVENT_ID.POP });
+}
+function addEmptyScalarEvent(state7) {
+  addScalarEvent(state7, NO_RANGE$1, NO_RANGE$1, NO_RANGE$1, NO_RANGE$1, NO_RANGE$1, NO_RANGE$1, SCALAR_STYLE.PLAIN);
+}
+function emptyProperties() {
+  return {
+    anchorStart: NO_RANGE$1,
+    anchorEnd: NO_RANGE$1,
+    tagStart: NO_RANGE$1,
+    tagEnd: NO_RANGE$1
+  };
+}
+function snapshotState(state7) {
+  return {
+    position: state7.position,
+    line: state7.line,
+    lineStart: state7.lineStart,
+    lineIndent: state7.lineIndent,
+    firstTabInLine: state7.firstTabInLine,
+    eventsLength: state7.events.length
+  };
+}
+function restoreState(state7, snapshot2) {
+  state7.position = snapshot2.position;
+  state7.line = snapshot2.line;
+  state7.lineStart = snapshot2.lineStart;
+  state7.lineIndent = snapshot2.lineIndent;
+  state7.firstTabInLine = snapshot2.firstTabInLine;
+  state7.events.length = snapshot2.eventsLength;
+}
+function throwError(state7, message) {
+  YAMLException.throwAt(state7.input.slice(0, state7.length), state7.position, message, state7.filename);
+}
+function isEol(c9) {
+  return c9 === 10 || c9 === 13;
+}
+function isWhiteSpace2(c9) {
+  return c9 === 9 || c9 === 32;
+}
+function isWsOrEol(c9) {
+  return isWhiteSpace2(c9) || isEol(c9);
+}
+function isWsOrEolOrEnd(c9) {
+  return c9 === 0 || isWsOrEol(c9);
+}
+function isFlowIndicator(c9) {
+  return c9 === 44 || c9 === 91 || c9 === 93 || c9 === 123 || c9 === 125;
+}
+function fromDecimalCode(c9) {
+  return c9 >= 48 && c9 <= 57 ? c9 - 48 : -1;
+}
+function fromHexCode(c9) {
+  if (c9 >= 48 && c9 <= 57) return c9 - 48;
+  const lc = c9 | 32;
+  if (lc >= 97 && lc <= 102) return lc - 97 + 10;
+  return -1;
+}
+function escapedHexLen(c9) {
+  if (c9 === 120) return 2;
+  if (c9 === 117) return 4;
+  if (c9 === 85) return 8;
+  return 0;
+}
+function isSimpleEscape(c9) {
+  return c9 === 48 || c9 === 97 || c9 === 98 || c9 === 116 || c9 === 9 || c9 === 110 || c9 === 118 || c9 === 102 || c9 === 114 || c9 === 101 || c9 === 32 || c9 === 34 || c9 === 47 || c9 === 92 || c9 === 78 || c9 === 95 || c9 === 76 || c9 === 80;
+}
+function consumeLineBreak(state7) {
+  if (state7.input.charCodeAt(state7.position) === 10) state7.position++;
+  else {
+    state7.position++;
+    if (state7.input.charCodeAt(state7.position) === 10) state7.position++;
+  }
+  state7.line++;
+  state7.lineStart = state7.position;
+  state7.lineIndent = 0;
+  state7.firstTabInLine = -1;
+}
+function skipSeparationSpace(state7, allowComments) {
+  let lineBreaks = 0;
+  let ch = state7.input.charCodeAt(state7.position);
+  let hasSeparation = state7.position === state7.lineStart || isWsOrEol(state7.input.charCodeAt(state7.position - 1));
+  while (ch !== 0) {
+    while (isWhiteSpace2(ch)) {
+      hasSeparation = true;
+      if (ch === 9 && state7.firstTabInLine === -1) state7.firstTabInLine = state7.position;
+      ch = state7.input.charCodeAt(++state7.position);
+    }
+    if (allowComments && hasSeparation && ch === 35) do
+      ch = state7.input.charCodeAt(++state7.position);
+    while (!isEol(ch) && ch !== 0);
+    if (!isEol(ch)) break;
+    consumeLineBreak(state7);
+    lineBreaks++;
+    hasSeparation = true;
+    ch = state7.input.charCodeAt(state7.position);
+    while (ch === 32) {
+      state7.lineIndent++;
+      ch = state7.input.charCodeAt(++state7.position);
+    }
+  }
+  return lineBreaks;
+}
+function testDocumentSeparator(state7, position = state7.position) {
+  const ch = state7.input.charCodeAt(position);
+  if ((ch === 45 || ch === 46) && ch === state7.input.charCodeAt(position + 1) && ch === state7.input.charCodeAt(position + 2)) {
+    const following = state7.input.charCodeAt(position + 3);
+    return following === 0 || isWsOrEol(following);
+  }
+  return false;
+}
+function skipByteOrderMark(state7) {
+  if (state7.position === state7.lineStart && state7.input.charCodeAt(state7.position) === 65279) {
+    state7.position++;
+    state7.lineStart = state7.position;
+  }
+}
+function testDocumentBoundary(state7) {
+  if (state7.position !== state7.lineStart) return false;
+  if (testDocumentSeparator(state7)) return true;
+  if (state7.input.charCodeAt(state7.position) !== 65279) return false;
+  const snapshot2 = snapshotState(state7);
+  skipByteOrderMark(state7);
+  skipSeparationSpace(state7, true);
+  const ch = state7.input.charCodeAt(state7.position);
+  const result = state7.position === state7.lineStart && (ch === 37 || ch === 45 && testDocumentSeparator(state7));
+  restoreState(state7, snapshot2);
+  return result;
+}
+function skipUntilLineEnd(state7) {
+  let ch = state7.input.charCodeAt(state7.position);
+  while (ch !== 0 && !isEol(ch)) ch = state7.input.charCodeAt(++state7.position);
+}
+function checkPrintable(state7, start, end2) {
+  const match4 = PATTERN_NON_PRINTABLE.exec(state7.input.slice(start, end2));
+  if (match4 !== null) {
+    state7.position = start + match4.index + match4[0].length - 1;
+    throwError(state7, "the stream contains non-printable characters");
+  }
+}
+function readTagProperty(state7, props, inFlow) {
+  if (state7.input.charCodeAt(state7.position) !== 33) return false;
+  if (props.tagStart !== NO_RANGE$1) throwError(state7, "duplication of a tag property");
+  const start = state7.position;
+  let isVerbatim = false;
+  let isNamed = false;
+  let tagHandle = "!";
+  let ch = state7.input.charCodeAt(++state7.position);
+  if (ch === 60) {
+    isVerbatim = true;
+    ch = state7.input.charCodeAt(++state7.position);
+  } else if (ch === 33) {
+    isNamed = true;
+    tagHandle = "!!";
+    ch = state7.input.charCodeAt(++state7.position);
+  }
+  let suffixStart = state7.position;
+  let tagName;
+  if (isVerbatim) {
+    while (ch !== 0 && ch !== 62) ch = state7.input.charCodeAt(++state7.position);
+    if (ch !== 62) throwError(state7, "unexpected end of the stream within a verbatim tag");
+    tagName = state7.input.slice(suffixStart, state7.position);
+    state7.position++;
+  } else {
+    while (ch !== 0 && !isWsOrEol(ch) && !(inFlow && isFlowIndicator(ch))) {
+      if (ch === 33) {
+        if (!isNamed) {
+          tagHandle = state7.input.slice(suffixStart - 1, state7.position + 1);
+          if (!PATTERN_TAG_HANDLE.test(tagHandle)) throwError(state7, "named tag handle cannot contain such characters");
+          isNamed = true;
+          suffixStart = state7.position + 1;
+        } else throwError(state7, "tag suffix cannot contain exclamation marks");
+      }
+      ch = state7.input.charCodeAt(++state7.position);
+    }
+    tagName = state7.input.slice(suffixStart, state7.position);
+    if (PATTERN_FLOW_INDICATORS.test(tagName)) throwError(state7, "tag suffix cannot contain flow indicator characters");
+  }
+  if (tagName && !(isVerbatim ? PATTERN_TAG_URI.test(tagName) : PATTERN_TAG_SUFFIX.test(tagName))) throwError(state7, `tag name cannot contain such characters: ${tagName}`);
+  if (!isVerbatim && tagHandle !== "!" && tagHandle !== "!!" && !HAS_OWN.call(state7.tagHandlers, tagHandle)) throwError(state7, `undeclared tag handle "${tagHandle}"`);
+  props.tagStart = start;
+  props.tagEnd = state7.position;
+  return true;
+}
+function readAnchorProperty(state7, props) {
+  if (state7.input.charCodeAt(state7.position) !== 38) return false;
+  if (props.anchorStart !== NO_RANGE$1) throwError(state7, "duplication of an anchor property");
+  state7.position++;
+  const start = state7.position;
+  while (state7.input.charCodeAt(state7.position) !== 0 && !isWsOrEol(state7.input.charCodeAt(state7.position)) && !isFlowIndicator(state7.input.charCodeAt(state7.position))) state7.position++;
+  if (state7.position === start) throwError(state7, "name of an anchor node must contain at least one character");
+  props.anchorStart = start;
+  props.anchorEnd = state7.position;
+  return true;
+}
+function readAlias(state7, props) {
+  if (state7.input.charCodeAt(state7.position) !== 42) return false;
+  if (props.anchorStart !== NO_RANGE$1 || props.tagStart !== NO_RANGE$1) throwError(state7, "alias node should not have any properties");
+  state7.position++;
+  const start = state7.position;
+  while (state7.input.charCodeAt(state7.position) !== 0 && !isWsOrEol(state7.input.charCodeAt(state7.position)) && !isFlowIndicator(state7.input.charCodeAt(state7.position))) state7.position++;
+  if (state7.position === start) throwError(state7, "name of an alias node must contain at least one character");
+  addAliasEvent(state7, start, state7.position);
+  return true;
+}
+function readFlowScalarBreak(state7, nodeIndent) {
+  skipSeparationSpace(state7, false);
+  if (state7.lineIndent < nodeIndent) throwError(state7, "deficient indentation");
+}
+function readSingleQuotedScalar(state7, nodeIndent, props) {
+  if (state7.input.charCodeAt(state7.position) !== 39) return false;
+  state7.position++;
+  const start = state7.position;
+  let simple = true;
+  while (state7.input.charCodeAt(state7.position) !== 0) {
+    const ch = state7.input.charCodeAt(state7.position);
+    if (ch === 39) {
+      if (state7.input.charCodeAt(state7.position + 1) === 39) {
+        simple = false;
+        state7.position += 2;
+        continue;
+      }
+      const end2 = state7.position;
+      state7.position++;
+      addScalarEvent(state7, start, end2, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, SCALAR_STYLE.SINGLE_QUOTED, CHOMPING_MODE.CLIP, -1, simple);
+      return true;
+    }
+    if (isEol(ch)) {
+      simple = false;
+      readFlowScalarBreak(state7, nodeIndent);
+    } else if (state7.position === state7.lineStart && testDocumentSeparator(state7)) throwError(state7, "unexpected end of the document within a single quoted scalar");
+    else if (ch !== 9 && ch < 32) throwError(state7, "expected valid JSON character");
+    else state7.position++;
+  }
+  throwError(state7, "unexpected end of the stream within a single quoted scalar");
+}
+function readDoubleQuotedScalar(state7, nodeIndent, props) {
+  if (state7.input.charCodeAt(state7.position) !== 34) return false;
+  state7.position++;
+  const start = state7.position;
+  let simple = true;
+  while (state7.input.charCodeAt(state7.position) !== 0) {
+    const ch = state7.input.charCodeAt(state7.position);
+    if (ch === 34) {
+      const end2 = state7.position;
+      state7.position++;
+      addScalarEvent(state7, start, end2, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, SCALAR_STYLE.DOUBLE_QUOTED, CHOMPING_MODE.CLIP, -1, simple);
+      return true;
+    }
+    if (ch === 92) {
+      simple = false;
+      const escaped = state7.input.charCodeAt(++state7.position);
+      if (isEol(escaped)) readFlowScalarBreak(state7, nodeIndent);
+      else if (isSimpleEscape(escaped)) state7.position++;
+      else {
+        let hexLength = escapedHexLen(escaped);
+        if (hexLength === 0) throwError(state7, "unknown escape sequence");
+        while (hexLength-- > 0) {
+          state7.position++;
+          if (fromHexCode(state7.input.charCodeAt(state7.position)) < 0) throwError(state7, "expected hexadecimal character");
+        }
+        state7.position++;
+      }
+    } else if (isEol(ch)) {
+      simple = false;
+      readFlowScalarBreak(state7, nodeIndent);
+    } else if (state7.position === state7.lineStart && testDocumentSeparator(state7)) throwError(state7, "unexpected end of the document within a double quoted scalar");
+    else if (ch !== 9 && ch < 32) throwError(state7, "expected valid JSON character");
+    else state7.position++;
+  }
+  throwError(state7, "unexpected end of the stream within a double quoted scalar");
+}
+function readBlockScalar(state7, parentIndent, props) {
+  const ch = state7.input.charCodeAt(state7.position);
+  let chomping = CHOMPING_MODE.CLIP;
+  let indent = -1;
+  let detectedIndent = false;
+  if (ch !== 124 && ch !== 62) return false;
+  const style = ch === 124 ? SCALAR_STYLE.LITERAL_BLOCK : SCALAR_STYLE.FOLDED_BLOCK;
+  state7.position++;
+  while (state7.input.charCodeAt(state7.position) !== 0) {
+    const current = state7.input.charCodeAt(state7.position);
+    const digit2 = fromDecimalCode(current);
+    if (current === 43 || current === 45) {
+      if (chomping !== CHOMPING_MODE.CLIP) throwError(state7, "repeat of a chomping mode identifier");
+      chomping = current === 43 ? CHOMPING_MODE.KEEP : CHOMPING_MODE.STRIP;
+      state7.position++;
+    } else if (digit2 >= 0) {
+      if (digit2 === 0) throwError(state7, "bad explicit indentation width of a block scalar; it cannot be less than one");
+      if (detectedIndent) throwError(state7, "repeat of an indentation width identifier");
+      indent = parentIndent + digit2 - 1;
+      detectedIndent = true;
+      state7.position++;
+    } else break;
+  }
+  let hadWhitespace = false;
+  while (isWhiteSpace2(state7.input.charCodeAt(state7.position))) {
+    hadWhitespace = true;
+    state7.position++;
+  }
+  if (hadWhitespace && state7.input.charCodeAt(state7.position) === 35) skipUntilLineEnd(state7);
+  if (isEol(state7.input.charCodeAt(state7.position))) consumeLineBreak(state7);
+  else if (state7.input.charCodeAt(state7.position) !== 0) throwError(state7, "a line break is expected");
+  let contentIndent = detectedIndent ? indent : -1;
+  let maxLeadingIndent = 0;
+  const valueStart = state7.position;
+  let valueEnd = state7.position;
+  while (state7.input.charCodeAt(state7.position) !== 0) {
+    const linePosition = state7.position;
+    let column = 0;
+    while (state7.input.charCodeAt(linePosition + column) === 32) column++;
+    const first = state7.input.charCodeAt(linePosition + column);
+    if (first === 0) {
+      if (contentIndent >= 0) {
+        if (column > contentIndent) valueEnd = linePosition + column;
+      } else if (column > 0) valueEnd = linePosition + column;
+      break;
+    }
+    if (testDocumentBoundary(state7)) break;
+    if (!detectedIndent && contentIndent === -1 && isEol(first)) maxLeadingIndent = Math.max(maxLeadingIndent, column);
+    if (!detectedIndent && contentIndent === -1 && !isEol(first)) {
+      if (first === 9 && column < parentIndent) {
+        state7.position = linePosition + column;
+        throwError(state7, "tab characters must not be used in indentation");
+      }
+      if (column >= parentIndent && column < maxLeadingIndent) {
+        state7.position = linePosition + column;
+        throwError(state7, "bad indentation of a mapping entry");
+      }
+    }
+    if (contentIndent === -1 && first !== 0 && !isEol(first) && column < parentIndent) {
+      state7.lineIndent = column;
+      state7.position = linePosition + column;
+      break;
+    }
+    if (!detectedIndent && first !== 0 && !isEol(first) && contentIndent === -1) contentIndent = column;
+    const requiredIndent = contentIndent === -1 ? parentIndent + 1 : contentIndent;
+    if (first !== 0 && !isEol(first) && column < requiredIndent) {
+      state7.lineIndent = column;
+      state7.position = linePosition + column;
+      break;
+    }
+    skipUntilLineEnd(state7);
+    valueEnd = state7.position;
+    if (isEol(state7.input.charCodeAt(state7.position))) {
+      consumeLineBreak(state7);
+      valueEnd = state7.position;
+    }
+  }
+  checkPrintable(state7, valueStart, valueEnd);
+  addScalarEvent(state7, valueStart, valueEnd, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, style, chomping, contentIndent);
+  return true;
+}
+function canStartPlainScalar(state7, nodeContext) {
+  const ch = state7.input.charCodeAt(state7.position);
+  const inFlow = nodeContext === CONTEXT_FLOW_IN;
+  if (ch === 0 || isWsOrEol(ch) || ch === 35 || ch === 38 || ch === 42 || ch === 33 || ch === 124 || ch === 62 || ch === 39 || ch === 34 || ch === 37 || ch === 64 || ch === 96 || isFlowIndicator(ch)) return false;
+  if (ch === 63 || ch === 45) {
+    const following = state7.input.charCodeAt(state7.position + 1);
+    if (isWsOrEolOrEnd(following) || inFlow && isFlowIndicator(following)) return false;
+  }
+  return true;
+}
+function readPlainScalar(state7, nodeIndent, nodeContext, props) {
+  if (!canStartPlainScalar(state7, nodeContext)) return false;
+  const start = state7.position;
+  let end2 = state7.position;
+  let ch = state7.input.charCodeAt(state7.position);
+  const inFlow = nodeContext === CONTEXT_FLOW_IN;
+  let multiline = false;
+  while (ch !== 0) {
+    if (testDocumentBoundary(state7)) break;
+    if (ch === 58) {
+      const following = state7.input.charCodeAt(state7.position + 1);
+      if (isWsOrEolOrEnd(following) || inFlow && isFlowIndicator(following)) break;
+    } else if (ch === 35) {
+      if (isWsOrEol(state7.input.charCodeAt(state7.position - 1))) break;
+    } else if (inFlow && isFlowIndicator(ch)) break;
+    else if (isEol(ch)) {
+      const savedPosition = state7.position;
+      const savedLine = state7.line;
+      const savedLineStart = state7.lineStart;
+      const savedLineIndent = state7.lineIndent;
+      skipSeparationSpace(state7, false);
+      if (state7.lineIndent >= nodeIndent) {
+        multiline = true;
+        ch = state7.input.charCodeAt(state7.position);
+        continue;
+      }
+      state7.position = savedPosition;
+      state7.line = savedLine;
+      state7.lineStart = savedLineStart;
+      state7.lineIndent = savedLineIndent;
+      break;
+    }
+    if (!isWhiteSpace2(ch)) end2 = state7.position + 1;
+    ch = state7.input.charCodeAt(++state7.position);
+  }
+  if (end2 === start) return false;
+  checkPrintable(state7, start, end2);
+  addScalarEvent(state7, start, end2, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, SCALAR_STYLE.PLAIN, CHOMPING_MODE.CLIP, -1, !multiline);
+  return true;
+}
+function skipFlowSeparationSpace(state7, nodeIndent) {
+  const startLine = state7.line;
+  skipSeparationSpace(state7, true);
+  if (state7.line > startLine && state7.lineIndent < nodeIndent || state7.firstTabInLine !== -1 && state7.lineIndent < nodeIndent) throwError(state7, "deficient indentation");
+}
+function readFlowCollection(state7, nodeIndent, props) {
+  const ch = state7.input.charCodeAt(state7.position);
+  const isMapping = ch === 123;
+  const start = state7.position;
+  let readNext = true;
+  if (ch !== 91 && ch !== 123) return false;
+  const terminator = isMapping ? 125 : 93;
+  if (isMapping) addMappingEvent(state7, start, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, COLLECTION_STYLE.FLOW);
+  else addSequenceEvent(state7, start, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, COLLECTION_STYLE.FLOW);
+  state7.position++;
+  while (state7.input.charCodeAt(state7.position) !== 0) {
+    skipFlowSeparationSpace(state7, nodeIndent);
+    let ch2 = state7.input.charCodeAt(state7.position);
+    if (ch2 === terminator) {
+      state7.position++;
+      addPopEvent(state7);
+      return true;
+    } else if (!readNext) throwError(state7, "missed comma between flow collection entries");
+    else if (ch2 === 44) throwError(state7, "expected the node content, but found ','");
+    let isPair = false;
+    let isExplicitPair = false;
+    if (ch2 === 63 && isWsOrEol(state7.input.charCodeAt(state7.position + 1))) {
+      isPair = isExplicitPair = true;
+      state7.position += 1;
+      skipFlowSeparationSpace(state7, nodeIndent);
+    }
+    const entryLine = state7.line;
+    const entryStart = snapshotState(state7);
+    const keyWasRead = parseNode(state7, nodeIndent, CONTEXT_FLOW_IN, false, true);
+    skipFlowSeparationSpace(state7, nodeIndent);
+    ch2 = state7.input.charCodeAt(state7.position);
+    if ((isMapping || isExplicitPair || state7.line === entryLine) && ch2 === 58) {
+      isPair = true;
+      state7.position++;
+      skipFlowSeparationSpace(state7, nodeIndent);
+      if (!isMapping) {
+        insertFlowPairMappingEvent(state7, entryStart);
+        if (!keyWasRead) addEmptyScalarEvent(state7);
+      } else if (!keyWasRead) addEmptyScalarEvent(state7);
+      if (!parseNode(state7, nodeIndent, CONTEXT_FLOW_IN, false, true)) addEmptyScalarEvent(state7);
+      skipFlowSeparationSpace(state7, nodeIndent);
+      if (!isMapping) addPopEvent(state7);
+    } else if (isMapping && isPair) {
+      if (!keyWasRead) addEmptyScalarEvent(state7);
+      addEmptyScalarEvent(state7);
+    } else if (isMapping) addEmptyScalarEvent(state7);
+    else if (isPair) {
+      insertFlowPairMappingEvent(state7, entryStart);
+      if (!keyWasRead) addEmptyScalarEvent(state7);
+      addEmptyScalarEvent(state7);
+      addPopEvent(state7);
+    }
+    ch2 = state7.input.charCodeAt(state7.position);
+    if (ch2 === 44) {
+      readNext = true;
+      state7.position++;
+    } else readNext = false;
+  }
+  throwError(state7, "unexpected end of the stream within a flow collection");
+}
+function readBlockSequence(state7, nodeIndent, props) {
+  if (state7.firstTabInLine !== -1 || state7.input.charCodeAt(state7.position) !== 45 || !isWsOrEolOrEnd(state7.input.charCodeAt(state7.position + 1))) return false;
+  addSequenceEvent(state7, state7.position, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, COLLECTION_STYLE.BLOCK);
+  while (state7.input.charCodeAt(state7.position) === 45 && isWsOrEolOrEnd(state7.input.charCodeAt(state7.position + 1))) {
+    if (state7.firstTabInLine !== -1) {
+      state7.position = state7.firstTabInLine;
+      throwError(state7, "tab characters must not be used in indentation");
+    }
+    const entryLine = state7.line;
+    state7.position++;
+    const hadBreak = skipSeparationSpace(state7, true) > 0;
+    if (state7.firstTabInLine !== -1 && state7.input.charCodeAt(state7.position) === 45 && isWsOrEolOrEnd(state7.input.charCodeAt(state7.position + 1))) throwError(state7, "bad indentation of a sequence entry");
+    if (hadBreak && state7.lineIndent <= nodeIndent) addEmptyScalarEvent(state7);
+    else parseNode(state7, nodeIndent, CONTEXT_BLOCK_IN, false, true);
+    skipSeparationSpace(state7, true);
+    if (state7.lineIndent < nodeIndent || state7.position >= state7.length) break;
+    if (state7.lineIndent > nodeIndent) throwError(state7, "bad indentation of a sequence entry");
+    if (state7.line === entryLine && state7.input.charCodeAt(state7.position) === 45 && isWsOrEolOrEnd(state7.input.charCodeAt(state7.position + 1))) throwError(state7, "bad indentation of a sequence entry");
+  }
+  addPopEvent(state7);
+  return true;
+}
+function readBlockMapping(state7, nodeIndent, flowIndent, props) {
+  let atExplicitKey = false;
+  let detected = false;
+  let mappingOpened = false;
+  let pendingExplicitKey = false;
+  if (state7.firstTabInLine !== -1) return false;
+  let ch = state7.input.charCodeAt(state7.position);
+  while (ch !== 0) {
+    if (!atExplicitKey && state7.firstTabInLine !== -1) {
+      state7.position = state7.firstTabInLine;
+      throwError(state7, "tab characters must not be used in indentation");
+    }
+    const following = state7.input.charCodeAt(state7.position + 1);
+    const entryLine = state7.line;
+    if ((ch === 63 || ch === 58) && isWsOrEolOrEnd(following)) {
+      if (!mappingOpened) {
+        addMappingEvent(state7, state7.position, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, COLLECTION_STYLE.BLOCK);
+        mappingOpened = true;
+      }
+      if (ch === 63) {
+        if (atExplicitKey) addEmptyScalarEvent(state7);
+        detected = true;
+        atExplicitKey = true;
+      } else if (atExplicitKey) atExplicitKey = false;
+      else {
+        addEmptyScalarEvent(state7);
+        detected = true;
+        atExplicitKey = false;
+      }
+      state7.position += 1;
+      pendingExplicitKey = true;
+    } else {
+      if (atExplicitKey) {
+        addEmptyScalarEvent(state7);
+        atExplicitKey = false;
+      }
+      const beforeKey = snapshotState(state7);
+      if (!parseNode(state7, flowIndent, CONTEXT_FLOW_OUT, false, true)) break;
+      if (state7.line === entryLine) {
+        ch = state7.input.charCodeAt(state7.position);
+        while (isWhiteSpace2(ch)) ch = state7.input.charCodeAt(++state7.position);
+        if (ch === 58) {
+          ch = state7.input.charCodeAt(++state7.position);
+          if (!isWsOrEolOrEnd(ch)) throwError(state7, "a whitespace character is expected after the key-value separator within a block mapping");
+          if (!mappingOpened) {
+            state7.events.splice(beforeKey.eventsLength, 0, {
+              type: EVENT_ID.MAPPING,
+              start: beforeKey.position,
+              anchorStart: props.anchorStart,
+              anchorEnd: props.anchorEnd,
+              tagStart: props.tagStart,
+              tagEnd: props.tagEnd,
+              style: COLLECTION_STYLE.BLOCK
+            });
+            mappingOpened = true;
+          }
+          detected = true;
+          atExplicitKey = false;
+          pendingExplicitKey = false;
+        } else if (detected) throwError(state7, "expected ':' after a mapping key");
+        else {
+          if (props.anchorStart !== NO_RANGE$1 || props.tagStart !== NO_RANGE$1) {
+            restoreState(state7, beforeKey);
+            return false;
+          }
+          return true;
+        }
+      } else if (detected) throwError(state7, "can not read a block mapping entry; a multiline key may not be an implicit key");
+      else {
+        if (props.anchorStart !== NO_RANGE$1 || props.tagStart !== NO_RANGE$1) {
+          restoreState(state7, beforeKey);
+          return false;
+        }
+        return true;
+      }
+    }
+    if (parseNode(state7, nodeIndent, CONTEXT_BLOCK_OUT, true, pendingExplicitKey)) pendingExplicitKey = false;
+    if (!atExplicitKey) {
+      if (pendingExplicitKey) {
+        addEmptyScalarEvent(state7);
+        pendingExplicitKey = false;
+      }
+    }
+    skipSeparationSpace(state7, true);
+    ch = state7.input.charCodeAt(state7.position);
+    if ((state7.line === entryLine || state7.lineIndent > nodeIndent) && ch !== 0) throwError(state7, "bad indentation of a mapping entry");
+    else if (state7.lineIndent < nodeIndent) break;
+  }
+  if (!detected) return false;
+  if (atExplicitKey) addEmptyScalarEvent(state7);
+  if (mappingOpened) addPopEvent(state7);
+  return true;
+}
+function parseNode(state7, parentIndent, nodeContext, allowToSeek, allowCompact, allowPropertyMapping = true) {
+  if (state7.depth >= state7.maxDepth) throwError(state7, `nesting exceeded maxDepth (${state7.maxDepth})`);
+  state7.depth++;
+  let indentStatus = 1;
+  let atNewLine = false;
+  let hasContent = false;
+  let propertyStart = null;
+  const props = emptyProperties();
+  let allowBlockScalars = nodeContext === CONTEXT_BLOCK_OUT || nodeContext === CONTEXT_BLOCK_IN;
+  let allowBlockCollections = allowBlockScalars;
+  const allowBlockStyles = allowBlockScalars;
+  if (allowToSeek && skipSeparationSpace(state7, true)) {
+    atNewLine = true;
+    if (state7.lineIndent > parentIndent) indentStatus = 1;
+    else if (state7.lineIndent === parentIndent) indentStatus = 0;
+    else indentStatus = -1;
+  }
+  if (indentStatus === 1) while (true) {
+    const ch = state7.input.charCodeAt(state7.position);
+    const propertyState = snapshotState(state7);
+    if (atNewLine && indentStatus !== 1 && (ch === 33 || ch === 38)) break;
+    if (atNewLine && allowBlockStyles && (props.tagStart !== NO_RANGE$1 || props.anchorStart !== NO_RANGE$1) && (ch === 33 || ch === 38)) {
+      const fallbackState = snapshotState(state7);
+      const flowIndent = parentIndent + 1;
+      if (readBlockMapping(state7, state7.position - state7.lineStart, flowIndent, props) && state7.events[fallbackState.eventsLength]?.type === EVENT_ID.MAPPING) {
+        state7.depth--;
+        return true;
+      }
+      restoreState(state7, fallbackState);
+    }
+    if (atNewLine && (ch === 33 && props.tagStart !== NO_RANGE$1 || ch === 38 && props.anchorStart !== NO_RANGE$1)) break;
+    if (!readTagProperty(state7, props, nodeContext === CONTEXT_FLOW_IN) && !readAnchorProperty(state7, props)) break;
+    if (propertyStart === null) propertyStart = propertyState;
+    if (skipSeparationSpace(state7, true)) {
+      atNewLine = true;
+      allowBlockCollections = allowBlockStyles;
+      if (state7.lineIndent > parentIndent) indentStatus = 1;
+      else if (state7.lineIndent === parentIndent) indentStatus = 0;
+      else indentStatus = -1;
+    } else allowBlockCollections = false;
+  }
+  if (allowBlockCollections) allowBlockCollections = atNewLine || allowCompact;
+  if (indentStatus === 1 || nodeContext === CONTEXT_BLOCK_OUT) {
+    const flowIndent = nodeContext === CONTEXT_FLOW_IN || nodeContext === CONTEXT_FLOW_OUT ? parentIndent : parentIndent + 1;
+    const blockIndent = state7.position - state7.lineStart;
+    if (indentStatus === 1) {
+      if (allowBlockCollections && (readBlockSequence(state7, blockIndent, props) || readBlockMapping(state7, blockIndent, flowIndent, props)) || readFlowCollection(state7, flowIndent, props)) hasContent = true;
+      else {
+        const ch = state7.input.charCodeAt(state7.position);
+        if (propertyStart !== null && allowPropertyMapping && allowBlockStyles && !allowBlockCollections && ch !== 124 && ch !== 62) {
+          const fallbackState = snapshotState(state7);
+          const propertyIndent = propertyStart.position - propertyStart.lineStart;
+          restoreState(state7, propertyStart);
+          if (readBlockMapping(state7, propertyIndent, flowIndent, emptyProperties()) && state7.events[fallbackState.eventsLength]?.type === EVENT_ID.MAPPING) hasContent = true;
+          else restoreState(state7, fallbackState);
+        }
+        if (!hasContent && (allowBlockScalars && readBlockScalar(state7, flowIndent, props) || readSingleQuotedScalar(state7, flowIndent, props) || readDoubleQuotedScalar(state7, flowIndent, props) || readAlias(state7, props) || readPlainScalar(state7, flowIndent, nodeContext, props))) hasContent = true;
+      }
+    } else if (indentStatus === 0) hasContent = allowBlockCollections && readBlockSequence(state7, blockIndent, props);
+  }
+  allowBlockScalars = allowBlockScalars && !hasContent;
+  if (!hasContent && (props.anchorStart !== NO_RANGE$1 || props.tagStart !== NO_RANGE$1 || allowBlockScalars)) {
+    addScalarEvent(state7, NO_RANGE$1, NO_RANGE$1, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, SCALAR_STYLE.PLAIN);
+    hasContent = true;
+  }
+  state7.depth--;
+  return hasContent || props.anchorStart !== NO_RANGE$1 || props.tagStart !== NO_RANGE$1;
+}
+function readDirective(state7) {
+  if (state7.lineIndent > 0 || state7.input.charCodeAt(state7.position) !== 37) return false;
+  state7.position++;
+  const nameStart = state7.position;
+  while (state7.input.charCodeAt(state7.position) !== 0 && !isWsOrEol(state7.input.charCodeAt(state7.position))) state7.position++;
+  const name = state7.input.slice(nameStart, state7.position);
+  const args = [];
+  if (name.length === 0) throwError(state7, "directive name must not be less than one character in length");
+  while (state7.input.charCodeAt(state7.position) !== 0 && !isEol(state7.input.charCodeAt(state7.position))) {
+    while (isWhiteSpace2(state7.input.charCodeAt(state7.position))) state7.position++;
+    if (state7.input.charCodeAt(state7.position) === 35 || isEol(state7.input.charCodeAt(state7.position)) || state7.input.charCodeAt(state7.position) === 0) break;
+    const start = state7.position;
+    while (state7.input.charCodeAt(state7.position) !== 0 && !isWsOrEol(state7.input.charCodeAt(state7.position))) state7.position++;
+    args.push(state7.input.slice(start, state7.position));
+  }
+  if (isEol(state7.input.charCodeAt(state7.position))) consumeLineBreak(state7);
+  if (name === "YAML") {
+    if (state7.directives.some((directive) => directive.kind === "yaml")) throwError(state7, "duplication of %YAML directive");
+    if (args.length !== 1) throwError(state7, "YAML directive accepts exactly one argument");
+    const match4 = /^([0-9]+)\.([0-9]+)$/.exec(args[0]);
+    if (match4 === null) throwError(state7, "ill-formed argument of the YAML directive");
+    if (parseInt(match4[1], 10) !== 1) throwError(state7, "unacceptable YAML version of the document");
+    state7.directives.push({
+      kind: "yaml",
+      version: args[0]
+    });
+  } else if (name === "TAG") {
+    if (args.length !== 2) throwError(state7, "TAG directive accepts exactly two arguments");
+    const [handle, prefix3] = args;
+    if (!PATTERN_TAG_HANDLE.test(handle)) throwError(state7, "ill-formed tag handle (first argument) of the TAG directive");
+    if (HAS_OWN.call(state7.tagHandlers, handle)) throwError(state7, `there is a previously declared suffix for "${handle}" tag handle`);
+    if (!PATTERN_TAG_PREFIX.test(prefix3)) throwError(state7, "ill-formed tag prefix (second argument) of the TAG directive");
+    state7.tagHandlers[handle] = prefix3;
+    state7.directives.push({
+      kind: "tag",
+      handle,
+      prefix: prefix3
+    });
+  }
+  return true;
+}
+function readDocument(state7) {
+  state7.directives = [];
+  state7.tagHandlers = /* @__PURE__ */ Object.create(null);
+  let hasDirectives = false;
+  skipSeparationSpace(state7, true);
+  while (readDirective(state7)) {
+    hasDirectives = true;
+    skipSeparationSpace(state7, true);
+  }
+  let explicitStart = false;
+  let explicitEnd = false;
+  let allowCompact = true;
+  if (state7.lineIndent === 0 && state7.input.charCodeAt(state7.position) === 45 && state7.input.charCodeAt(state7.position + 1) === 45 && state7.input.charCodeAt(state7.position + 2) === 45 && isWsOrEolOrEnd(state7.input.charCodeAt(state7.position + 3))) {
+    explicitStart = true;
+    const markerLine = state7.line;
+    state7.position += 3;
+    skipSeparationSpace(state7, true);
+    allowCompact = state7.line > markerLine;
+  } else if (hasDirectives) throwError(state7, "directives end mark is expected");
+  const documentEventIndex = state7.events.length;
+  if (!explicitStart && state7.position === state7.lineStart && state7.input.charCodeAt(state7.position) === 46 && testDocumentSeparator(state7)) {
+    state7.position += 3;
+    skipSeparationSpace(state7, true);
+    return;
+  }
+  addDocumentEvent(state7, explicitStart, false);
+  if (!parseNode(state7, state7.lineIndent - 1, CONTEXT_BLOCK_OUT, false, allowCompact, allowCompact)) addEmptyScalarEvent(state7);
+  skipSeparationSpace(state7, true);
+  if (state7.position === state7.lineStart && testDocumentSeparator(state7)) {
+    explicitEnd = state7.input.charCodeAt(state7.position) === 46;
+    if (explicitEnd) {
+      const markerLine = state7.line;
+      state7.position += 3;
+      skipSeparationSpace(state7, true);
+      if (state7.line === markerLine && state7.position < state7.length) throwError(state7, "end of the stream or a document separator is expected");
+    }
+  }
+  const documentEvent = state7.events[documentEventIndex];
+  if (documentEvent?.type === EVENT_ID.DOCUMENT) documentEvent.explicitEnd = explicitEnd;
+  addPopEvent(state7);
+  if (!explicitEnd && state7.position < state7.length && !testDocumentBoundary(state7)) throwError(state7, "end of the stream or a document separator is expected");
+}
+function parseEvents(input, options) {
+  const length = input.length;
+  const state7 = {
+    ...DEFAULT_PARSER_OPTIONS,
+    ...options,
+    input: `${input}\0`,
+    length,
+    position: 0,
+    line: 0,
+    lineStart: 0,
+    lineIndent: 0,
+    firstTabInLine: -1,
+    depth: 0,
+    directives: [],
+    tagHandlers: /* @__PURE__ */ Object.create(null),
+    events: []
+  };
+  const nullpos = input.indexOf("\0");
+  if (nullpos !== -1) YAMLException.throwAt(input, nullpos, "null byte is not allowed in input", state7.filename);
+  while (state7.position < state7.length) {
+    skipByteOrderMark(state7);
+    skipSeparationSpace(state7, true);
+    if (state7.position >= state7.length) break;
+    const documentStart = state7.position;
+    readDocument(state7);
+    if (state7.position === documentStart)
+      throwError(state7, "can not read a document");
+  }
+  return state7.events;
+}
+var DEFAULT_LOAD_OPTIONS = {
+  ...DEFAULT_PARSER_OPTIONS,
+  ...DEFAULT_CONSTRUCTOR_OPTIONS
+};
+function loadDocuments(input, options = {}) {
+  const opts = {
+    ...DEFAULT_LOAD_OPTIONS,
+    ...options
+  };
+  const source = String(input);
+  const PARSER_OPT_KEYS = Object.keys(DEFAULT_PARSER_OPTIONS);
+  const CONSTRUCTOR_OPT_KEYS = Object.keys(DEFAULT_CONSTRUCTOR_OPTIONS);
+  return constructFromEvents(parseEvents(source, pick(opts, PARSER_OPT_KEYS)), {
+    ...pick(opts, CONSTRUCTOR_OPT_KEYS),
+    source
+  });
+}
+function load(input, options) {
+  const documents = loadDocuments(input, options);
+  if (documents.length === 0) throw new YAMLException("expected a document, but the input is empty");
+  if (documents.length === 1) return documents[0];
+  throw new YAMLException("expected a single document in the stream, but found more");
+}
+function hasBit(mask, bit) {
+  return (mask & 1 << bit) !== 0;
+}
+var DEFAULT_SCALAR_STYLE_RULES = {
+  applyQuoteFlowKeysOption,
+  doubleQuoteForInvisibles,
+  doubleQuoteWhitespaceOnly,
+  applyForceQuotesOption,
+  tryLongOrMultilineAsBlock,
+  quoteInvalidPlain,
+  fallbackToDoubleQuoted
+};
+function _preferredQuotedStyle(layout) {
+  if (layout.presenterOptions.quoteStyle === "single" && hasBit(layout.allowedStylesMask, SCALAR_STYLE.SINGLE_QUOTED)) return SCALAR_STYLE.SINGLE_QUOTED;
+  return SCALAR_STYLE.DOUBLE_QUOTED;
+}
+function applyQuoteFlowKeysOption(layout) {
+  if (!layout.presenterOptions.quoteFlowKeys) return;
+  if (!layout.isKey || !layout.flowOnly || layout.style !== SCALAR_STYLE.PLAIN) return;
+  layout.style = SCALAR_STYLE.DOUBLE_QUOTED;
+}
+function doubleQuoteForInvisibles(layout) {
+  if (layout.style === SCALAR_STYLE.PLAIN && /[\t\x7F-\xA0\u2028\u2029\uFEFF\uFFFE\uFFFF]/.test(layout.node.value)) layout.style = SCALAR_STYLE.DOUBLE_QUOTED;
+}
+function doubleQuoteWhitespaceOnly(layout) {
+  if (layout.style === SCALAR_STYLE.PLAIN && /^\s+$/.test(layout.node.value)) layout.style = SCALAR_STYLE.DOUBLE_QUOTED;
+}
+function applyForceQuotesOption(layout) {
+  if (!layout.presenterOptions.forceQuotes) return;
+  if (layout.isKey || layout.style !== SCALAR_STYLE.PLAIN) return;
+  if (layout.node.tag !== layout.presenterOptions.schema.defaultScalarTag.tagName) return;
+  layout.style = layout.node.value.includes("\n") ? SCALAR_STYLE.DOUBLE_QUOTED : _preferredQuotedStyle(layout);
+}
+function tryLongOrMultilineAsBlock(layout) {
+  if (layout.style !== SCALAR_STYLE.PLAIN || layout.isKey) return;
+  const value = layout.node.value;
+  const multiline = value.indexOf("\n") !== -1;
+  if (!hasBit(layout.allowedStylesMask, SCALAR_STYLE.LITERAL_BLOCK)) {
+    if (multiline) layout.style = SCALAR_STYLE.DOUBLE_QUOTED;
+    return;
+  }
+  const w5 = layout.presenterOptions.lineWidth;
+  if (w5 === -1) {
+    if (multiline) layout.style = SCALAR_STYLE.LITERAL_BLOCK;
+    return;
+  }
+  const availableWidth = Math.max(Math.min(w5, 40), w5 - layout.shiftOfContent);
+  let position = 0;
+  let shouldFold = false;
+  while (position <= value.length) {
+    let lineEnd = value.length;
+    const nextLineBreak = value.indexOf("\n", position);
+    if (nextLineBreak !== -1) lineEnd = nextLineBreak;
+    const line = value.slice(position, lineEnd);
+    if (line.length > availableWidth && line[0] !== " " && / [^ \t]/.test(line)) shouldFold = true;
+    if (nextLineBreak === -1) break;
+    position = nextLineBreak + 1;
+  }
+  if (shouldFold) layout.style = SCALAR_STYLE.FOLDED_BLOCK;
+  else if (multiline) layout.style = SCALAR_STYLE.LITERAL_BLOCK;
+}
+function quoteInvalidPlain(layout) {
+  if (layout.style === SCALAR_STYLE.PLAIN && !hasBit(layout.allowedStylesMask, SCALAR_STYLE.PLAIN)) layout.style = _preferredQuotedStyle(layout);
+}
+function fallbackToDoubleQuoted(layout) {
+  if (!hasBit(layout.allowedStylesMask, layout.style)) layout.style = SCALAR_STYLE.DOUBLE_QUOTED;
+}
+var SRC_C_PRINTABLE = "[\\x09\\x0A\\x0D\\x20-\\x7E\\x85\\xA0-\\uD7FF\\uE000-\\uFFFD\\u{10000}-\\u{10FFFF}]";
+var SRC_B_CHAR = "[\\n\\r]";
+var SRC_C_BYTE_ORDER_MARK = "\\uFEFF";
+var SRC_S_WHITE = "[ \\t]";
+var SRC_NB_CHAR = `(?:(?!(?:${SRC_B_CHAR}|${SRC_C_BYTE_ORDER_MARK}))${SRC_C_PRINTABLE})`;
+var SRC_NS_CHAR = `(?:(?!${SRC_S_WHITE})${SRC_NB_CHAR})`;
+var SRC_NB_JSON = "[\\x09\\x20-\\uD7FF\\uE000-\\uFFFF\\u{10000}-\\u{10FFFF}]";
+var SRC_C_INDICATOR = "[-?:,\\[\\]{}#&*!|>'\"%@`]";
+var SRC_C_FLOW_INDICATOR = "[,\\[\\]{}]";
+var SRC_NS_PLAIN_SAFE_FLOW_OUT = SRC_NS_CHAR;
+var SRC_NS_PLAIN_SAFE_FLOW_IN = `(?:(?!${SRC_C_FLOW_INDICATOR})${SRC_NS_CHAR})`;
+var SRC_NS_PLAIN_FIRST_FLOW_OUT = `(?:(?:(?!${SRC_C_INDICATOR})${SRC_NS_CHAR})|[?:-](?=${SRC_NS_PLAIN_SAFE_FLOW_OUT}))`;
+var SRC_NS_PLAIN_FIRST_FLOW_IN = `(?:(?:(?!${SRC_C_INDICATOR})${SRC_NS_CHAR})|[?:-](?=${SRC_NS_PLAIN_SAFE_FLOW_IN}))`;
+var SRC_NS_PLAIN_CHAR_FLOW_OUT = `(?:(?:(?![:#])${SRC_NS_PLAIN_SAFE_FLOW_OUT})|:(?=${SRC_NS_PLAIN_SAFE_FLOW_OUT}))#*`;
+var SRC_NS_PLAIN_CHAR_FLOW_IN = `(?:(?:(?![:#])${SRC_NS_PLAIN_SAFE_FLOW_IN})|:(?=${SRC_NS_PLAIN_SAFE_FLOW_IN}))#*`;
+var SRC_NB_NS_PLAIN_IN_LINE_FLOW_OUT = `(?:${SRC_S_WHITE}*${SRC_NS_PLAIN_CHAR_FLOW_OUT})*`;
+var SRC_NB_NS_PLAIN_IN_LINE_FLOW_IN = `(?:${SRC_S_WHITE}*${SRC_NS_PLAIN_CHAR_FLOW_IN})*`;
+var SRC_NS_PLAIN_ONE_LINE_FLOW_OUT = `${SRC_NS_PLAIN_FIRST_FLOW_OUT}#*${SRC_NB_NS_PLAIN_IN_LINE_FLOW_OUT}`;
+var SRC_NS_PLAIN_ONE_LINE_FLOW_IN = `${SRC_NS_PLAIN_FIRST_FLOW_IN}#*${SRC_NB_NS_PLAIN_IN_LINE_FLOW_IN}`;
+var SRC_NS_PLAIN_ONE_LINE_BLOCK_KEY = SRC_NS_PLAIN_ONE_LINE_FLOW_OUT;
+var SRC_NS_PLAIN_ONE_LINE_FLOW_KEY = SRC_NS_PLAIN_ONE_LINE_FLOW_IN;
+var SRC_S_NS_PLAIN_NEXT_LINE_FLOW_OUT = `\\n+${SRC_NS_PLAIN_CHAR_FLOW_OUT}${SRC_NB_NS_PLAIN_IN_LINE_FLOW_OUT}`;
+var SRC_S_NS_PLAIN_NEXT_LINE_FLOW_IN = `\\n+${SRC_NS_PLAIN_CHAR_FLOW_IN}${SRC_NB_NS_PLAIN_IN_LINE_FLOW_IN}`;
+var SRC_NS_PLAIN_MULTI_LINE_FLOW_OUT = `${SRC_NS_PLAIN_ONE_LINE_FLOW_OUT}(?:${SRC_S_NS_PLAIN_NEXT_LINE_FLOW_OUT})*`;
+var SRC_NS_PLAIN_MULTI_LINE_FLOW_IN = `${SRC_NS_PLAIN_ONE_LINE_FLOW_IN}(?:${SRC_S_NS_PLAIN_NEXT_LINE_FLOW_IN})*`;
+var NS_PLAIN_FLOW_OUT = new RegExp(`^(?:${SRC_NS_PLAIN_MULTI_LINE_FLOW_OUT})$`, "u");
+var NS_PLAIN_FLOW_IN = new RegExp(`^(?:${SRC_NS_PLAIN_MULTI_LINE_FLOW_IN})$`, "u");
+var NS_PLAIN_BLOCK_KEY = new RegExp(`^(?:${SRC_NS_PLAIN_ONE_LINE_BLOCK_KEY})$`, "u");
+var NS_PLAIN_FLOW_KEY = new RegExp(`^(?:${SRC_NS_PLAIN_ONE_LINE_FLOW_KEY})$`, "u");
+var NB_SINGLE_ONE_LINE = new RegExp(`^(?:${SRC_NB_JSON})*$`, "u");
+var NB_SINGLE_MULTI_LINE = new RegExp(`^(?:${SRC_NB_JSON}|\\n)*$`, "u");
+var BLOCK_SCALAR_CONTENT = new RegExp(`^(?:${SRC_NB_CHAR}|\\n)*$`, "u");
+var DEFAULT_PRESENTER_OPTIONS = {
+  indent: 2,
+  seqNoIndent: false,
+  seqInlineFirst: true,
+  lineWidth: 80,
+  flowBracketPadding: false,
+  flowSkipCommaSpace: false,
+  flowSkipColonSpace: false,
+  quoteFlowKeys: false,
+  quoteStyle: "single",
+  forceQuotes: false,
+  scalarStyleRules: Object.keys(DEFAULT_SCALAR_STYLE_RULES).map((name) => Reflect.get(DEFAULT_SCALAR_STYLE_RULES, name)),
+  tagBeforeAnchor: false
+};
+var DEFAULT_DUMP_OPTIONS = {
+  ...DEFAULT_PRESENTER_OPTIONS,
+  schema: DUMP_SCHEMA,
+  skipInvalid: false,
+  noRefs: false,
+  flowLevel: -1,
+  sortKeys: false,
+  transform: () => {
+  }
+};
+var EVENT_DOCUMENT = EVENT_ID.DOCUMENT;
+var EVENT_SEQUENCE = EVENT_ID.SEQUENCE;
+var EVENT_MAPPING = EVENT_ID.MAPPING;
+var EVENT_SCALAR = EVENT_ID.SCALAR;
+var EVENT_ALIAS = EVENT_ID.ALIAS;
+var EVENT_POP = EVENT_ID.POP;
+var SCALAR_STYLE_PLAIN = SCALAR_STYLE.PLAIN;
+var SCALAR_STYLE_SINGLE_QUOTED = SCALAR_STYLE.SINGLE_QUOTED;
+var SCALAR_STYLE_DOUBLE_QUOTED = SCALAR_STYLE.DOUBLE_QUOTED;
+var SCALAR_STYLE_LITERAL_BLOCK = SCALAR_STYLE.LITERAL_BLOCK;
+var SCALAR_STYLE_FOLDED_BLOCK = SCALAR_STYLE.FOLDED_BLOCK;
+var COLLECTION_STYLE_BLOCK = COLLECTION_STYLE.BLOCK;
+var COLLECTION_STYLE_FLOW = COLLECTION_STYLE.FLOW;
+var CHOMPING_CLIP = CHOMPING_MODE.CLIP;
+var CHOMPING_STRIP = CHOMPING_MODE.STRIP;
+var CHOMPING_KEEP = CHOMPING_MODE.KEEP;
+
 // src/utils/diff.ts
+var DIFF_RULE_TYPES = [
+  "HIDE_RESOURCE",
+  "HIDE_PROPERTIES",
+  "HIDE_RESOURCE_IF_EMPTY",
+  "HIDE_LOGICAL_ID_CHANGE"
+];
+function parseDiffRules(input) {
+  const parsed = load(input);
+  if (!Array.isArray(parsed)) {
+    throw new Error('The "diff-rules" input must be a YAML array.');
+  }
+  const diffRules = [];
+  for (const rule of parsed) {
+    if (typeof rule !== "object" || !rule.name || !rule.type || !rule.path) {
+      throw new Error('Each item in "diff-rules" must have "name", "type" and "path" properties.');
+    }
+    if (!DIFF_RULE_TYPES.includes(rule.type)) {
+      throw new Error(
+        `The "diff-rules" item "${rule.name}" has an unknown type "${rule.type}". Use one of: ${DIFF_RULE_TYPES.join(", ")}.`
+      );
+    }
+    diffRules.push({
+      name: rule.name,
+      type: rule.type,
+      path: rule.path
+    });
+  }
+  return diffRules;
+}
 function generateDiffs(templateDiffs, cdkDiffOutput, diffRules) {
   if (Object.keys(templateDiffs).length === 0) {
     return void 0;
@@ -382647,41 +385172,51 @@ function extractStackDiffOutput(stackIdName, cdkDiffOutput, diffRules = []) {
     let show2 = true;
     for (const rule of diffRules) {
       if (minimatch(pathString, rule.path)) {
-        if (rule.type === "HIDE_RESOURCE") {
-          if (diffLine.type === "Resource") {
-            if (diffLine.sign === "~") {
-              show2 = false;
-              resourceRulesApplied.push({ rule, resourceName: diffLine.id ?? diffLine.logicalId });
-            }
-          } else {
-            show2 = false;
-            const indexLastResource = diffLinesOutput.findLastIndex((l7) => l7.type === "Resource");
-            if (indexLastResource === -1) {
-              continue;
-            }
-            const resourcePath = diffLinesOutput[indexLastResource].path.split(".").slice(0, 2).join(".");
-            let resourcePropertyIndex;
-            do {
-              resourcePropertyIndex = diffLinesOutput.findIndex((l7) => l7.path.startsWith(resourcePath) && l7.show);
-              if (resourcePropertyIndex !== -1) {
-                const hiddenLine = diffLinesOutput[resourcePropertyIndex];
-                hiddenLine.show = false;
-                if (hiddenLine.type === "Resource") {
-                  const hiddenResource = hiddenLine;
-                  resourceRulesApplied.push({ rule, resourceName: hiddenResource.id ?? hiddenResource.logicalId });
-                }
+        switch (rule.type) {
+          case "HIDE_RESOURCE":
+            if (diffLine.type === "Resource") {
+              if (diffLine.sign === "~") {
+                show2 = false;
+                resourceRulesApplied.push({ rule, resourceName: diffLine.id ?? diffLine.logicalId });
               }
-            } while (resourcePropertyIndex !== -1);
-          }
-        } else if (rule.type === "HIDE_PROPERTIES") {
-          if (diffLine.type !== "Resource") {
-            const indexLastResource = diffLinesOutput.findLastIndex((l7) => l7.type === "Resource");
-            if (indexLastResource === -1 || diffLinesOutput[indexLastResource].resourceSign !== "~") {
-              continue;
+            } else {
+              show2 = false;
+              const indexLastResource = diffLinesOutput.findLastIndex((l7) => l7.type === "Resource");
+              if (indexLastResource === -1) {
+                continue;
+              }
+              const resourcePath = diffLinesOutput[indexLastResource].path.split(".").slice(0, 2).join(".");
+              let resourcePropertyIndex;
+              do {
+                resourcePropertyIndex = diffLinesOutput.findIndex(
+                  (l7) => (l7.path === resourcePath || l7.path.startsWith(`${resourcePath}.`)) && l7.show
+                );
+                if (resourcePropertyIndex !== -1) {
+                  const hiddenLine = diffLinesOutput[resourcePropertyIndex];
+                  hiddenLine.show = false;
+                  if (hiddenLine.type === "Resource") {
+                    const hiddenResource = hiddenLine;
+                    resourceRulesApplied.push({ rule, resourceName: hiddenResource.id ?? hiddenResource.logicalId });
+                  }
+                }
+              } while (resourcePropertyIndex !== -1);
             }
-            diffLinesOutput[indexLastResource].diffRulesApplied.push(rule);
-            show2 = false;
-          }
+            break;
+          case "HIDE_PROPERTIES":
+            if (diffLine.type !== "Resource") {
+              const indexLastResource = diffLinesOutput.findLastIndex((l7) => l7.type === "Resource");
+              if (indexLastResource === -1 || diffLinesOutput[indexLastResource].resourceSign !== "~") {
+                continue;
+              }
+              diffLinesOutput[indexLastResource].diffRulesApplied.push(rule);
+              show2 = false;
+            }
+            break;
+          case "HIDE_RESOURCE_IF_EMPTY":
+          case "HIDE_LOGICAL_ID_CHANGE":
+            break;
+          default:
+            unhandled(rule.type);
         }
       }
     }
@@ -382717,29 +385252,8 @@ function extractStackDiffOutput(stackIdName, cdkDiffOutput, diffRules = []) {
       }
     }
   }
-  const hideIfEmptyRules = diffRules.filter((r9) => r9.type === "HIDE_RESOURCE_IF_EMPTY");
-  if (hideIfEmptyRules.length > 0) {
-    for (let i9 = 0; i9 < diffLinesOutput.length; i9++) {
-      const line = diffLinesOutput[i9];
-      if (line.type !== "Resource" || !line.show || line.resourceSign !== "~") continue;
-      const matchedRules = hideIfEmptyRules.filter((r9) => minimatch(line.path.replaceAll("/", "_"), r9.path));
-      if (matchedRules.length === 0) continue;
-      let hasVisibleChildren = false;
-      for (let j9 = i9 + 1; j9 < diffLinesOutput.length; j9++) {
-        if (diffLinesOutput[j9].type === "Resource") break;
-        if (diffLinesOutput[j9].show) {
-          hasVisibleChildren = true;
-          break;
-        }
-      }
-      if (!hasVisibleChildren) {
-        diffLinesOutput[i9].show = false;
-        const resourceLine = line;
-        const resourceName = resourceLine.id ?? resourceLine.logicalId;
-        resourceRulesApplied.push(...matchedRules.map((r9) => ({ rule: r9, resourceName })));
-      }
-    }
-  }
+  hideLogicalIdChanges(diffLinesOutput, diffRules, resourceRulesApplied);
+  hideEmptyResources(diffLinesOutput, diffRules, resourceRulesApplied);
   const markdown = [];
   if (resourceRulesApplied.length) {
     markdown.push(`!      {Applied Resource Diff Rules: ${resourceDiffRulesToString(resourceRulesApplied)}}`);
@@ -382763,6 +385277,53 @@ function extractStackDiffOutput(stackIdName, cdkDiffOutput, diffRules = []) {
   }
   return { markdown: markdown.join("\n"), diffLines: diffLinesOutput };
 }
+function hideEmptyResources(diffLines, diffRules, resourceRulesApplied) {
+  const rules = diffRules.filter((rule) => rule.type === "HIDE_RESOURCE_IF_EMPTY");
+  for (let i9 = 0; i9 < diffLines.length; i9++) {
+    const line = diffLines[i9];
+    if (line.type !== "Resource" || !line.show || line.resourceSign !== "~") continue;
+    const matchedRules = rules.filter((rule) => minimatch(line.path.replaceAll("/", "_"), rule.path));
+    if (matchedRules.length === 0) continue;
+    let hasVisibleChildren = false;
+    for (let j9 = i9 + 1; j9 < diffLines.length; j9++) {
+      if (diffLines[j9].type === "Resource") break;
+      if (diffLines[j9].show) {
+        hasVisibleChildren = true;
+        break;
+      }
+    }
+    if (!hasVisibleChildren) {
+      line.show = false;
+      const resourceName = line.id ?? line.logicalId;
+      resourceRulesApplied.push(...matchedRules.map((rule) => ({ rule, resourceName })));
+    }
+  }
+}
+function hideLogicalIdChanges(diffLines, diffRules, resourceRulesApplied) {
+  const rules = diffRules.filter((rule) => rule.type === "HIDE_LOGICAL_ID_CHANGE");
+  for (const rule of rules) {
+    const matchingLines = diffLines.filter(
+      (line) => line.type === "Resource" && line.show && line.id !== void 0 && minimatch(line.path.replaceAll("/", "_"), rule.path)
+    );
+    const removedLines = matchingLines.filter((line) => line.sign === "-");
+    const addedLines = matchingLines.filter((line) => line.sign === "+");
+    for (const addedLine of addedLines) {
+      const removedLine = removedLines.find(
+        (line) => line.show && line.name === addedLine.name && line.id === addedLine.id
+      );
+      if (!removedLine) {
+        continue;
+      }
+      addedLine.show = false;
+      removedLine.show = false;
+      resourceRulesApplied.push(
+        { rule, resourceName: addedLine.id ?? addedLine.logicalId },
+        { rule, resourceName: removedLine.id ?? removedLine.logicalId }
+      );
+    }
+  }
+}
+var REMOVED_LINE_WITH_PATH_PARTS = 5;
 function parseDiffLine(line, nextLine) {
   if (line[0] === "[") {
     const splits = line.split(" ");
@@ -382773,7 +385334,8 @@ function parseDiffLine(line, nextLine) {
       lineContent: line,
       sign: line[1]
     };
-    if (resourceLine.sign === "+" || resourceLine.sign === "~") {
+    const hasConstructPath = resourceLine.sign !== "-" || splits.length >= REMOVED_LINE_WITH_PATH_PARTS;
+    if (hasConstructPath) {
       resourceLine.id = splits[2];
       resourceLine.logicalId = splits[3];
     } else {
@@ -382826,6 +385388,9 @@ function ignoreResource(change) {
       return true;
   }
   return false;
+}
+function unhandled(value) {
+  throw new Error(`Unhandled case: ${JSON.stringify(value)}`);
 }
 
 // node_modules/@actions/cache/lib/cache.js
@@ -410749,10 +413314,10 @@ function generateBlockID(blockIDPrefix, blockIndex) {
   if (blockIDPrefix.length > maxAllowedBlockIDPrefixLength) {
     blockIDPrefix = blockIDPrefix.slice(0, maxAllowedBlockIDPrefixLength);
   }
-  const res = blockIDPrefix + padStart(blockIndex.toString(), maxSourceStringLength - blockIDPrefix.length, "0");
+  const res = blockIDPrefix + padStart2(blockIndex.toString(), maxSourceStringLength - blockIDPrefix.length, "0");
   return base64encode(res);
 }
-function padStart(currentString, targetLength, padString = " ") {
+function padStart2(currentString, targetLength, padString = " ") {
   if (String.prototype.padStart) {
     return currentString.padStart(targetLength, padString);
   }
@@ -419698,2502 +422263,6 @@ function saveCacheV2(paths_1, key_1, options_1) {
   });
 }
 
-// node_modules/js-yaml/dist/js-yaml.mjs
-var NOT_RESOLVED = /* @__PURE__ */ Symbol("NOT_RESOLVED");
-function defineScalarTag(tagName, options) {
-  return {
-    tagName,
-    nodeKind: "scalar",
-    implicit: options.implicit ?? false,
-    matchByTagPrefix: options.matchByTagPrefix ?? false,
-    implicitFirstChars: options.implicitFirstChars ?? null,
-    resolve: options.resolve,
-    identify: options.identify,
-    represent: options.represent ?? ((data) => String(data)),
-    representTagName: options.representTagName ?? (() => tagName)
-  };
-}
-function defineSequenceTag(tagName, options) {
-  const carrierIsResult = options.finalize === void 0;
-  return {
-    tagName,
-    nodeKind: "sequence",
-    implicit: false,
-    matchByTagPrefix: options.matchByTagPrefix ?? false,
-    create: options.create,
-    addItem: options.addItem,
-    finalize: options.finalize ?? ((carrier) => carrier),
-    carrierIsResult,
-    identify: options.identify,
-    represent: options.represent ?? ((data) => data),
-    representTagName: options.representTagName ?? (() => tagName)
-  };
-}
-function defineMappingTag(tagName, options) {
-  const carrierIsResult = options.finalize === void 0;
-  return {
-    tagName,
-    nodeKind: "mapping",
-    implicit: false,
-    matchByTagPrefix: options.matchByTagPrefix ?? false,
-    create: options.create,
-    addPair: options.addPair,
-    has: options.has,
-    keys: options.keys,
-    get: options.get,
-    finalize: options.finalize ?? ((carrier) => carrier),
-    carrierIsResult,
-    identify: options.identify,
-    represent: options.represent ?? ((data) => data),
-    representTagName: options.representTagName ?? (() => tagName)
-  };
-}
-var strTag = defineScalarTag("tag:yaml.org,2002:str", {
-  resolve: (source) => source,
-  identify: (data) => typeof data === "string"
-});
-var NULL_VALUES$1 = [
-  "",
-  "~",
-  "null",
-  "Null",
-  "NULL"
-];
-var nullCoreTag = defineScalarTag("tag:yaml.org,2002:null", {
-  implicit: true,
-  implicitFirstChars: [
-    "",
-    "~",
-    "n",
-    "N"
-  ],
-  resolve: (source) => {
-    if (NULL_VALUES$1.indexOf(source) !== -1) return null;
-    return NOT_RESOLVED;
-  },
-  identify: (object) => object === null,
-  represent: () => "null"
-});
-var nullJsonTag = defineScalarTag("tag:yaml.org,2002:null", {
-  implicit: true,
-  implicitFirstChars: ["n"],
-  resolve: (source, isExplicit) => {
-    if (source === "null" || isExplicit && source === "") return null;
-    return NOT_RESOLVED;
-  },
-  identify: (object) => object === null,
-  represent: () => "null"
-});
-var NULL_VALUES = [
-  "",
-  "~",
-  "null",
-  "Null",
-  "NULL"
-];
-var nullYaml11Tag = defineScalarTag("tag:yaml.org,2002:null", {
-  implicit: true,
-  implicitFirstChars: [
-    "",
-    "~",
-    "n",
-    "N"
-  ],
-  resolve: (source) => {
-    if (NULL_VALUES.indexOf(source) !== -1) return null;
-    return NOT_RESOLVED;
-  },
-  identify: (object) => object === null,
-  represent: () => "null"
-});
-var TRUE_VALUES$2 = [
-  "true",
-  "True",
-  "TRUE"
-];
-var FALSE_VALUES$2 = [
-  "false",
-  "False",
-  "FALSE"
-];
-var boolCoreTag = defineScalarTag("tag:yaml.org,2002:bool", {
-  implicit: true,
-  implicitFirstChars: [
-    "t",
-    "T",
-    "f",
-    "F"
-  ],
-  resolve: (source) => {
-    if (TRUE_VALUES$2.indexOf(source) !== -1) return true;
-    if (FALSE_VALUES$2.indexOf(source) !== -1) return false;
-    return NOT_RESOLVED;
-  },
-  identify: (object) => Object.prototype.toString.call(object) === "[object Boolean]",
-  represent: (object) => object ? "true" : "false"
-});
-var TRUE_VALUES$1 = ["true"];
-var FALSE_VALUES$1 = ["false"];
-var boolJsonTag = defineScalarTag("tag:yaml.org,2002:bool", {
-  implicit: true,
-  implicitFirstChars: ["t", "f"],
-  resolve: (source) => {
-    if (TRUE_VALUES$1.indexOf(source) !== -1) return true;
-    if (FALSE_VALUES$1.indexOf(source) !== -1) return false;
-    return NOT_RESOLVED;
-  },
-  identify: (object) => Object.prototype.toString.call(object) === "[object Boolean]",
-  represent: (object) => object ? "true" : "false"
-});
-var TRUE_VALUES = [
-  "true",
-  "True",
-  "TRUE",
-  "y",
-  "Y",
-  "yes",
-  "Yes",
-  "YES",
-  "on",
-  "On",
-  "ON"
-];
-var FALSE_VALUES = [
-  "false",
-  "False",
-  "FALSE",
-  "n",
-  "N",
-  "no",
-  "No",
-  "NO",
-  "off",
-  "Off",
-  "OFF"
-];
-var boolYaml11Tag = defineScalarTag("tag:yaml.org,2002:bool", {
-  implicit: true,
-  implicitFirstChars: [
-    "y",
-    "Y",
-    "n",
-    "N",
-    "t",
-    "T",
-    "f",
-    "F",
-    "o",
-    "O"
-  ],
-  resolve: (source) => {
-    if (TRUE_VALUES.indexOf(source) !== -1) return true;
-    if (FALSE_VALUES.indexOf(source) !== -1) return false;
-    return NOT_RESOLVED;
-  },
-  identify: (object) => Object.prototype.toString.call(object) === "[object Boolean]",
-  represent: (object) => object ? "true" : "false"
-});
-var YAML_INTEGER_IMPLICIT_PATTERN$1 = /* @__PURE__ */ new RegExp("^(?:0o[0-7]+|0x[0-9a-fA-F]+|[-+]?[0-9]+)$");
-var YAML_INTEGER_EXPLICIT_PATTERN$1 = /* @__PURE__ */ new RegExp("^(?:[-+]?0b[0-1]+|[-+]?0o[0-7]+|[-+]?0x[0-9a-fA-F]+|[-+]?[0-9]+)$");
-function parseYamlInteger$2(source) {
-  let value = source;
-  let sign2 = 1;
-  if (value[0] === "-" || value[0] === "+") {
-    if (value[0] === "-") sign2 = -1;
-    value = value.slice(1);
-  }
-  if (value.startsWith("0b")) return sign2 * parseInt(value.slice(2), 2);
-  if (value.startsWith("0o")) return sign2 * parseInt(value.slice(2), 8);
-  if (value.startsWith("0x")) return sign2 * parseInt(value.slice(2), 16);
-  return sign2 * parseInt(value, 10);
-}
-function resolveYamlInteger$2(source, isExplicit) {
-  if (isExplicit) {
-    if (!YAML_INTEGER_EXPLICIT_PATTERN$1.test(source)) return NOT_RESOLVED;
-  } else if (!YAML_INTEGER_IMPLICIT_PATTERN$1.test(source)) return NOT_RESOLVED;
-  const result = parseYamlInteger$2(source);
-  return Number.isFinite(result) ? result : NOT_RESOLVED;
-}
-var intCoreTag = defineScalarTag("tag:yaml.org,2002:int", {
-  implicit: true,
-  implicitFirstChars: [
-    "-",
-    "+",
-    ..."0123456789"
-  ],
-  resolve: resolveYamlInteger$2,
-  identify: (object) => Number.isInteger(object) && !Object.is(object, -0) && object.toString(10).indexOf("e") < 0,
-  represent: (object) => object.toString(10)
-});
-var YAML_INTEGER_IMPLICIT_PATTERN = /* @__PURE__ */ new RegExp("^-?(?:0|[1-9][0-9]*)$");
-var YAML_INTEGER_EXPLICIT_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?0b[0-1]+|[-+]?0o[0-7]+|[-+]?0x[0-9a-fA-F]+|[-+]?[0-9]+)$");
-function parseYamlInteger$1(source) {
-  let value = source;
-  let sign2 = 1;
-  if (value[0] === "-" || value[0] === "+") {
-    if (value[0] === "-") sign2 = -1;
-    value = value.slice(1);
-  }
-  if (value.startsWith("0b")) return sign2 * parseInt(value.slice(2), 2);
-  if (value.startsWith("0o")) return sign2 * parseInt(value.slice(2), 8);
-  if (value.startsWith("0x")) return sign2 * parseInt(value.slice(2), 16);
-  return sign2 * parseInt(value, 10);
-}
-function resolveYamlInteger$1(source, isExplicit) {
-  if (isExplicit) {
-    if (!YAML_INTEGER_EXPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
-  } else if (!YAML_INTEGER_IMPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
-  const result = parseYamlInteger$1(source);
-  return Number.isFinite(result) ? result : NOT_RESOLVED;
-}
-var intJsonTag = defineScalarTag("tag:yaml.org,2002:int", {
-  implicit: true,
-  implicitFirstChars: ["-", ..."0123456789"],
-  resolve: resolveYamlInteger$1,
-  identify: (object) => Number.isInteger(object) && !Object.is(object, -0) && object.toString(10).indexOf("e") < 0,
-  represent: (object) => object.toString(10)
-});
-var YAML_INTEGER_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?0b[0-1_]+|[-+]?0[0-7_]+|[-+]?0x[0-9a-fA-F_]+|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+|[-+]?(?:0|[1-9][0-9_]*))$");
-function parseYamlInteger(source) {
-  let value = source.replace(/_/g, "");
-  let sign2 = 1;
-  if (value[0] === "-" || value[0] === "+") {
-    if (value[0] === "-") sign2 = -1;
-    value = value.slice(1);
-  }
-  if (value.startsWith("0b")) return sign2 * parseInt(value.slice(2), 2);
-  if (value.startsWith("0x")) return sign2 * parseInt(value.slice(2), 16);
-  if (value.includes(":")) {
-    let result = 0;
-    for (const part of value.split(":")) result = result * 60 + Number(part);
-    return sign2 * result;
-  }
-  if (value !== "0" && value[0] === "0") return sign2 * parseInt(value, 8);
-  return sign2 * parseInt(value, 10);
-}
-function resolveYamlInteger(source) {
-  if (!YAML_INTEGER_PATTERN.test(source)) return NOT_RESOLVED;
-  const result = parseYamlInteger(source);
-  return Number.isFinite(result) ? result : NOT_RESOLVED;
-}
-var intYaml11Tag = defineScalarTag("tag:yaml.org,2002:int", {
-  implicit: true,
-  implicitFirstChars: [
-    "-",
-    "+",
-    ..."0123456789"
-  ],
-  resolve: resolveYamlInteger,
-  identify: (object) => Number.isInteger(object) && !Object.is(object, -0) && object.toString(10).indexOf("e") < 0,
-  represent: (object) => object.toString(10)
-});
-var YAML_FLOAT_PATTERN$1 = /* @__PURE__ */ new RegExp("^(?:[-+]?[0-9]+(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?|[-+]?\\.[0-9]+(?:[eE][-+]?[0-9]+)?|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
-var YAML_FLOAT_SPECIAL_PATTERN$1 = /* @__PURE__ */ new RegExp("^(?:[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
-function resolveYamlFloat$2(source) {
-  if (!YAML_FLOAT_PATTERN$1.test(source)) return NOT_RESOLVED;
-  let value = source.toLowerCase();
-  const sign2 = value[0] === "-" ? -1 : 1;
-  if ("+-".includes(value[0])) value = value.slice(1);
-  if (value === ".inf") return sign2 === 1 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
-  if (value === ".nan") return NaN;
-  const result = sign2 * parseFloat(value);
-  if (Number.isFinite(result) || YAML_FLOAT_SPECIAL_PATTERN$1.test(source)) return result;
-  return NOT_RESOLVED;
-}
-function representYamlFloat$2(object) {
-  if (isNaN(object)) return ".nan";
-  if (object === Number.POSITIVE_INFINITY) return ".inf";
-  if (object === Number.NEGATIVE_INFINITY) return "-.inf";
-  if (Object.is(object, -0)) return "-0.0";
-  const result = object.toString(10);
-  return /^[-+]?[0-9]+e/.test(result) ? result.replace("e", ".e") : result;
-}
-var floatCoreTag = defineScalarTag("tag:yaml.org,2002:float", {
-  implicit: true,
-  implicitFirstChars: [
-    "-",
-    "+",
-    ".",
-    ..."0123456789"
-  ],
-  resolve: resolveYamlFloat$2,
-  identify: (object) => typeof object === "number" && (!Number.isInteger(object) || Object.is(object, -0) || object.toString(10).indexOf("e") >= 0),
-  represent: representYamlFloat$2
-});
-var YAML_FLOAT_IMPLICIT_PATTERN = /* @__PURE__ */ new RegExp("^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?$");
-var YAML_FLOAT_EXPLICIT_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?[0-9]+(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?|[-+]?\\.[0-9]+(?:[eE][-+]?[0-9]+)?|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
-function resolveYamlFloat$1(source, isExplicit) {
-  if (isExplicit) {
-    if (!YAML_FLOAT_EXPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
-    let value = source.toLowerCase();
-    const sign2 = value[0] === "-" ? -1 : 1;
-    if ("+-".includes(value[0])) value = value.slice(1);
-    if (value === ".inf") return sign2 === 1 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
-    if (value === ".nan") return NaN;
-    const result2 = sign2 * parseFloat(value);
-    return Number.isFinite(result2) ? result2 : NOT_RESOLVED;
-  }
-  if (!YAML_FLOAT_IMPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
-  const result = Number(source);
-  if (Number.isFinite(result)) return result;
-  return NOT_RESOLVED;
-}
-function representYamlFloat$1(object) {
-  if (isNaN(object)) return ".nan";
-  if (object === Number.POSITIVE_INFINITY) return ".inf";
-  if (object === Number.NEGATIVE_INFINITY) return "-.inf";
-  if (Object.is(object, -0)) return "-0.0";
-  const result = object.toString(10);
-  return /^[-+]?[0-9]+e/.test(result) ? result.replace("e", ".e") : result;
-}
-var floatJsonTag = defineScalarTag("tag:yaml.org,2002:float", {
-  implicit: true,
-  implicitFirstChars: ["-", ..."0123456789"],
-  resolve: resolveYamlFloat$1,
-  identify: (object) => typeof object === "number" && (!Number.isInteger(object) || Object.is(object, -0) || object.toString(10).indexOf("e") >= 0),
-  represent: representYamlFloat$1
-});
-var YAML_FLOAT_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?(?:(?:[0-9][0-9_]*)?\\.[0-9_]*)(?:[eE][-+][0-9]+)?|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
-var YAML_FLOAT_SPECIAL_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
-function resolveYamlFloat(source) {
-  if (!YAML_FLOAT_PATTERN.test(source)) return NOT_RESOLVED;
-  let value = source.toLowerCase().replace(/_/g, "");
-  const sign2 = value[0] === "-" ? -1 : 1;
-  if ("+-".includes(value[0])) value = value.slice(1);
-  if (value === ".inf") return sign2 === 1 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
-  if (value === ".nan") return NaN;
-  let result = 0;
-  if (value.includes(":")) {
-    for (const part of value.split(":")) result = result * 60 + Number(part);
-    result *= sign2;
-  } else result = sign2 * parseFloat(value);
-  if (Number.isFinite(result) || YAML_FLOAT_SPECIAL_PATTERN.test(source)) return result;
-  return NOT_RESOLVED;
-}
-function representYamlFloat(object) {
-  if (isNaN(object)) return ".nan";
-  if (object === Number.POSITIVE_INFINITY) return ".inf";
-  if (object === Number.NEGATIVE_INFINITY) return "-.inf";
-  if (Object.is(object, -0)) return "-0.0";
-  const result = object.toString(10);
-  return /^[-+]?[0-9]+e/.test(result) ? result.replace("e", ".e") : result;
-}
-var floatYaml11Tag = defineScalarTag("tag:yaml.org,2002:float", {
-  implicit: true,
-  implicitFirstChars: [
-    "-",
-    "+",
-    ".",
-    ..."0123456789"
-  ],
-  resolve: resolveYamlFloat,
-  identify: (object) => typeof object === "number" && (!Number.isInteger(object) || Object.is(object, -0) || object.toString(10).indexOf("e") >= 0),
-  represent: representYamlFloat
-});
-var mergeTag = defineScalarTag("tag:yaml.org,2002:merge", {
-  implicit: true,
-  implicitFirstChars: ["<"],
-  resolve: (source, isExplicit) => {
-    if (source === "<<" || isExplicit && source === "") return "<<";
-    return NOT_RESOLVED;
-  },
-  identify: () => false
-});
-var BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/;
-function resolveYamlBinary(source) {
-  const input = source.replace(/\s/g, "");
-  if (input.length % 4 !== 0 || !BASE64_PATTERN.test(input)) return NOT_RESOLVED;
-  const binary = atob(input);
-  const result = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index++) result[index] = binary.charCodeAt(index);
-  return result;
-}
-function representYamlBinary(object) {
-  let binary = "";
-  for (let index = 0; index < object.length; index++) binary += String.fromCharCode(object[index]);
-  return btoa(binary);
-}
-var binaryTag = defineScalarTag("tag:yaml.org,2002:binary", {
-  resolve: resolveYamlBinary,
-  identify: (object) => Object.prototype.toString.call(object) === "[object Uint8Array]",
-  represent: representYamlBinary
-});
-var YAML_DATE_REGEXP = /* @__PURE__ */ new RegExp("^([0-9][0-9][0-9][0-9])-([0-9][0-9])-([0-9][0-9])$");
-var YAML_TIMESTAMP_REGEXP = /* @__PURE__ */ new RegExp("^([0-9][0-9][0-9][0-9])-([0-9][0-9]?)-([0-9][0-9]?)(?:[Tt]|[ \\t]+)([0-9][0-9]?):([0-9][0-9]):([0-9][0-9])(?:\\.([0-9]*))?(?:[ \\t]*(Z|([-+])([0-9][0-9]?)(?::([0-9][0-9]))?))?$");
-function makeUtcDate(year2, month, day, hour = 0, minute = 0, second = 0, fraction = 0) {
-  const date2 = new Date(Date.UTC(year2, month, day, hour, minute, second, fraction));
-  date2.setUTCFullYear(year2, month, day);
-  return date2;
-}
-function resolveYamlTimestamp(source) {
-  let match4 = YAML_DATE_REGEXP.exec(source);
-  if (match4 === null) match4 = YAML_TIMESTAMP_REGEXP.exec(source);
-  if (match4 === null) return NOT_RESOLVED;
-  const year2 = +match4[1];
-  const month = +match4[2] - 1;
-  const day = +match4[3];
-  if (!match4[4]) {
-    const date3 = makeUtcDate(year2, month, day);
-    if (date3.getUTCFullYear() !== year2 || date3.getUTCMonth() !== month || date3.getUTCDate() !== day) return NOT_RESOLVED;
-    return date3;
-  }
-  const hour = +match4[4];
-  const minute = +match4[5];
-  const second = +match4[6];
-  let fraction = 0;
-  if (hour > 23 || minute > 59 || second > 59) return NOT_RESOLVED;
-  if (match4[7]) {
-    let value = match4[7].slice(0, 3);
-    while (value.length < 3) value += "0";
-    fraction = +value;
-  }
-  const date2 = makeUtcDate(year2, month, day, hour, minute, second, fraction);
-  if (date2.getUTCFullYear() !== year2 || date2.getUTCMonth() !== month || date2.getUTCDate() !== day) return NOT_RESOLVED;
-  if (match4[9]) {
-    const offsetHour = +match4[10];
-    const offsetMinute = +(match4[11] || 0);
-    if (offsetHour > 23 || offsetMinute > 59) return NOT_RESOLVED;
-    const offset = (offsetHour * 60 + offsetMinute) * 6e4;
-    date2.setTime(date2.getTime() - (match4[9] === "-" ? -offset : offset));
-  }
-  return date2;
-}
-var timestampTag = defineScalarTag("tag:yaml.org,2002:timestamp", {
-  implicit: true,
-  implicitFirstChars: [..."0123456789"],
-  resolve: resolveYamlTimestamp,
-  identify: (object) => object instanceof Date,
-  represent: (object) => object.toISOString()
-});
-var seqTag = defineSequenceTag("tag:yaml.org,2002:seq", {
-  create: () => [],
-  addItem: (container, item) => {
-    container.push(item);
-  },
-  identify: Array.isArray
-});
-function isPlainObject3(data) {
-  if (data === null || typeof data !== "object" || Array.isArray(data)) return false;
-  const prototype = Object.getPrototypeOf(data);
-  return prototype === null || prototype === Object.prototype;
-}
-function pick(object, keys) {
-  const result = {};
-  for (const key of keys) if (object[key] !== void 0) result[key] = object[key];
-  return result;
-}
-var omapTag = defineSequenceTag("tag:yaml.org,2002:omap", {
-  create: () => ({
-    list: [],
-    seen: /* @__PURE__ */ new Set()
-  }),
-  addItem: (carrier, item) => {
-    let key;
-    if (item instanceof Map) {
-      if (item.size !== 1) return "cannot resolve an ordered map item";
-      key = item.keys().next().value;
-    } else if (isPlainObject3(item)) {
-      const itemKeys = Object.keys(item);
-      if (itemKeys.length !== 1) return "cannot resolve an ordered map item";
-      key = itemKeys[0];
-    } else return "cannot resolve an ordered map item";
-    if (carrier.seen.has(key)) return "duplicate key in ordered map";
-    carrier.seen.add(key);
-    carrier.list.push(item);
-    return "";
-  },
-  finalize: (carrier) => carrier.list,
-  identify: () => false
-});
-var pairsTag = defineSequenceTag("tag:yaml.org,2002:pairs", {
-  create: () => [],
-  addItem: (container, item) => {
-    if (item instanceof Map) {
-      if (item.size !== 1) return "cannot resolve a pairs item";
-      container.push(item.entries().next().value);
-      return "";
-    }
-    if (Object.prototype.toString.call(item) !== "[object Object]") return "cannot resolve a pairs item";
-    const object = item;
-    const keys = Object.keys(object);
-    if (keys.length !== 1) return "cannot resolve a pairs item";
-    container.push([keys[0], object[keys[0]]]);
-    return "";
-  },
-  identify: () => false
-});
-var mapTag = defineMappingTag("tag:yaml.org,2002:map", {
-  create: () => ({}),
-  identify: isPlainObject3,
-  represent: (o7) => {
-    const map4 = /* @__PURE__ */ new Map();
-    for (const key of Object.keys(o7)) map4.set(key, o7[key]);
-    return map4;
-  },
-  addPair: (container, key, value) => {
-    if (key !== null && typeof key === "object") return "object-based map does not support complex keys";
-    const normalizedKey = String(key);
-    if (normalizedKey === "__proto__") Object.defineProperty(container, normalizedKey, {
-      value,
-      enumerable: true,
-      configurable: true,
-      writable: true
-    });
-    else container[normalizedKey] = value;
-    return "";
-  },
-  has: (container, key) => {
-    if (key !== null && typeof key === "object") return false;
-    return Object.prototype.hasOwnProperty.call(container, String(key));
-  },
-  keys: (container) => Object.keys(container),
-  get: (container, key) => {
-    const normalizedKey = String(key);
-    if (!Object.prototype.hasOwnProperty.call(container, normalizedKey)) return null;
-    return container[normalizedKey];
-  }
-});
-var setTag = defineMappingTag("tag:yaml.org,2002:set", {
-  create: () => /* @__PURE__ */ new Set(),
-  identify: (data) => data instanceof Set,
-  represent: (data) => {
-    const map4 = /* @__PURE__ */ new Map();
-    for (const key of data) map4.set(key, null);
-    return map4;
-  },
-  addPair: (container, key, value) => {
-    if (value !== null) return "cannot resolve a set item";
-    container.add(key);
-    return "";
-  },
-  has: (container, key) => container.has(key),
-  keys: (container) => container.keys(),
-  get: () => null
-});
-function createTagDefinitionMap() {
-  return {
-    scalar: /* @__PURE__ */ Object.create(null),
-    sequence: /* @__PURE__ */ Object.create(null),
-    mapping: /* @__PURE__ */ Object.create(null)
-  };
-}
-function createTagDefinitionListMap() {
-  return {
-    scalar: [],
-    sequence: [],
-    mapping: []
-  };
-}
-function compileTags(tags2) {
-  const result = [];
-  for (const tag of tags2) {
-    let index = result.length;
-    for (let previousIndex = 0; previousIndex < result.length; previousIndex++) {
-      const previous = result[previousIndex];
-      if (previous.nodeKind === tag.nodeKind && previous.tagName === tag.tagName && previous.matchByTagPrefix === tag.matchByTagPrefix) {
-        index = previousIndex;
-        break;
-      }
-    }
-    result[index] = tag;
-  }
-  return result;
-}
-var Schema2 = class Schema3 {
-  tags;
-  /** @internal */
-  implicitScalarTags;
-  /**
-  * Dispatch implicit scalar resolvers by `source.charAt(0)`. Each bucket holds
-  * the resolvers that may match that key, in schema order; a key absent from
-  * the map uses
-  * {@link Schema.implicitScalarAnyFirstChar}
-  * (resolvers that declared no first-char constraint, so they apply to any
-  * first character).
-  */
-  implicitScalarByFirstChar;
-  implicitScalarAnyFirstChar;
-  /**
-  * The default scalar tag (`!!str`), resolved once so the composer's fallback
-  * for unresolved plain scalars avoids a keyed lookup per scalar.
-  *
-  * @internal
-  */
-  defaultScalarTag;
-  /**
-  * The default container tags (`!!seq` / `!!map`), used by the dumper: when a
-  * value is identified by its default tag, the tag is implicit and not
-  * printed. Undefined if the schema does not define them (then such values
-  * can't be dumped).
-  *
-  * @internal
-  */
-  defaultSequenceTag;
-  /** @internal */
-  defaultMappingTag;
-  exact;
-  prefix;
-  constructor(tags2) {
-    const compiledTags = compileTags(tags2);
-    const implicitScalarTags = [];
-    const exact = createTagDefinitionMap();
-    const prefix3 = createTagDefinitionListMap();
-    for (const tag of compiledTags) {
-      if (tag.nodeKind === "scalar" && tag.implicit) {
-        if (tag.matchByTagPrefix) throw new Error("Implicit scalar tags cannot match by tag prefix");
-        implicitScalarTags.push(tag);
-      }
-      switch (tag.nodeKind) {
-        case "scalar":
-          if (tag.matchByTagPrefix) prefix3.scalar.push(tag);
-          else exact.scalar[tag.tagName] = tag;
-          break;
-        case "sequence":
-          if (tag.matchByTagPrefix) prefix3.sequence.push(tag);
-          else exact.sequence[tag.tagName] = tag;
-          break;
-        case "mapping":
-          if (tag.matchByTagPrefix) prefix3.mapping.push(tag);
-          else exact.mapping[tag.tagName] = tag;
-      }
-    }
-    const implicitScalarAnyFirstChar = implicitScalarTags.filter((tag) => tag.implicitFirstChars === null);
-    const keys = /* @__PURE__ */ new Set();
-    for (const tag of implicitScalarTags) if (tag.implicitFirstChars !== null) for (const key of tag.implicitFirstChars) keys.add(key);
-    const implicitScalarByFirstChar = /* @__PURE__ */ new Map();
-    for (const key of keys) implicitScalarByFirstChar.set(key, implicitScalarTags.filter((tag) => tag.implicitFirstChars === null || tag.implicitFirstChars.indexOf(key) !== -1));
-    const defaultScalarTag = exact.scalar["tag:yaml.org,2002:str"];
-    if (!defaultScalarTag) throw new Error("schema does not define the default scalar tag (tag:yaml.org,2002:str)");
-    this.tags = compiledTags;
-    this.implicitScalarTags = implicitScalarTags;
-    this.implicitScalarByFirstChar = implicitScalarByFirstChar;
-    this.implicitScalarAnyFirstChar = implicitScalarAnyFirstChar;
-    this.defaultScalarTag = defaultScalarTag;
-    this.defaultSequenceTag = exact.sequence["tag:yaml.org,2002:seq"];
-    this.defaultMappingTag = exact.mapping["tag:yaml.org,2002:map"];
-    this.exact = exact;
-    this.prefix = prefix3;
-  }
-  /** @internal */
-  lookupScalarTag(tagName) {
-    const exactTag = this.exact.scalar[tagName];
-    if (exactTag) return exactTag;
-    for (const tag of this.prefix.scalar) if (tagName.startsWith(tag.tagName)) return tag;
-  }
-  /** @internal */
-  lookupSequenceTag(tagName) {
-    const exactTag = this.exact.sequence[tagName];
-    if (exactTag) return exactTag;
-    for (const tag of this.prefix.sequence) if (tagName.startsWith(tag.tagName)) return tag;
-  }
-  /** @internal */
-  lookupMappingTag(tagName) {
-    const exactTag = this.exact.mapping[tagName];
-    if (exactTag) return exactTag;
-    for (const tag of this.prefix.mapping) if (tagName.startsWith(tag.tagName)) return tag;
-  }
-  /** @internal */
-  resolveImplicitScalarTag(source) {
-    const candidates = this.implicitScalarByFirstChar.get(source.charAt(0)) ?? this.implicitScalarAnyFirstChar;
-    for (const tag2 of candidates) {
-      const value = tag2.resolve(source, false, tag2.tagName);
-      if (value !== NOT_RESOLVED) return {
-        value,
-        tag: tag2
-      };
-    }
-    const tag = this.defaultScalarTag;
-    return {
-      value: tag.resolve(source, false, tag.tagName),
-      tag
-    };
-  }
-  /**
-  * Creates a new schema with the specified tags added. If a tag already
-  * exists, it is replaced by the specified tag.
-  *
-  * @example
-  *
-  * ```javascript
-  * import { CORE_SCHEMA, mergeTag, realMapTag } from 'js-yaml'
-  *
-  * const schema = CORE_SCHEMA.withTags(mergeTag, realMapTag)
-  * ```
-  */
-  withTags(...tags2) {
-    let flatTags = [];
-    for (const tag of tags2) flatTags = flatTags.concat(tag);
-    return new Schema3([...this.tags, ...flatTags]);
-  }
-};
-var FAILSAFE_SCHEMA = new Schema2([
-  strTag,
-  seqTag,
-  mapTag
-]);
-var JSON_SCHEMA = new Schema2([
-  ...FAILSAFE_SCHEMA.tags,
-  nullJsonTag,
-  boolJsonTag,
-  intJsonTag,
-  floatJsonTag
-]);
-var CORE_SCHEMA = new Schema2([
-  ...FAILSAFE_SCHEMA.tags,
-  nullCoreTag,
-  boolCoreTag,
-  intCoreTag,
-  floatCoreTag
-]);
-var YAML11_SCHEMA = new Schema2([
-  ...FAILSAFE_SCHEMA.tags,
-  nullYaml11Tag,
-  boolYaml11Tag,
-  intYaml11Tag,
-  floatYaml11Tag,
-  timestampTag,
-  mergeTag,
-  binaryTag,
-  omapTag,
-  pairsTag,
-  setTag
-]);
-var DUMP_SCHEMA = YAML11_SCHEMA.withTags({
-  ...intYaml11Tag,
-  resolve: (source, isExplicit, tagName) => {
-    const result = intYaml11Tag.resolve(source, isExplicit, tagName);
-    return result === NOT_RESOLVED ? intCoreTag.resolve(source, isExplicit, tagName) : result;
-  }
-}, {
-  ...floatYaml11Tag,
-  resolve: (source, isExplicit, tagName) => {
-    const result = floatYaml11Tag.resolve(source, isExplicit, tagName);
-    return result === NOT_RESOLVED ? floatCoreTag.resolve(source, isExplicit, tagName) : result;
-  }
-});
-var realMapTag = defineMappingTag("tag:yaml.org,2002:map", {
-  create: () => /* @__PURE__ */ new Map(),
-  addPair: (container, key, value) => {
-    container.set(key, value);
-    return "";
-  },
-  has: (container, key) => container.has(key),
-  keys: (container) => container.keys(),
-  get: (container, key) => container.get(key),
-  identify: (data) => data instanceof Map || isPlainObject3(data),
-  represent: (data) => {
-    if (data instanceof Map) return data;
-    const map4 = /* @__PURE__ */ new Map();
-    const obj = data;
-    for (const key of Object.keys(obj)) map4.set(key, obj[key]);
-    return map4;
-  }
-});
-function normalizeKey(key) {
-  if (Array.isArray(key)) {
-    const array = Array.prototype.slice.call(key);
-    for (let index = 0; index < array.length; index++) {
-      if (Array.isArray(array[index])) return null;
-      if (typeof array[index] === "object" && Object.prototype.toString.call(array[index]) === "[object Object]") array[index] = "[object Object]";
-    }
-    return String(array);
-  }
-  if (typeof key === "object" && Object.prototype.toString.call(key) === "[object Object]") return "[object Object]";
-  return String(key);
-}
-var legacyMapTag = defineMappingTag("tag:yaml.org,2002:map", {
-  create: () => ({}),
-  identify: isPlainObject3,
-  represent: (o7) => {
-    const map4 = /* @__PURE__ */ new Map();
-    for (const key of Object.keys(o7)) map4.set(key, o7[key]);
-    return map4;
-  },
-  addPair: (container, key, value) => {
-    const normalizedKey = normalizeKey(key);
-    if (normalizedKey === null) return "nested arrays are not supported inside keys";
-    if (normalizedKey === "__proto__") Object.defineProperty(container, normalizedKey, {
-      value,
-      enumerable: true,
-      configurable: true,
-      writable: true
-    });
-    else container[normalizedKey] = value;
-    return "";
-  },
-  has: (container, key) => {
-    const normalizedKey = normalizeKey(key);
-    return normalizedKey !== null && Object.prototype.hasOwnProperty.call(container, normalizedKey);
-  },
-  keys: (container) => Object.keys(container),
-  get: (container, key) => {
-    const normalizedKey = String(key);
-    if (!Object.prototype.hasOwnProperty.call(container, normalizedKey)) return null;
-    return container[normalizedKey];
-  }
-});
-var DEFAULT_SNIPPET_OPTIONS = {
-  maxLength: 79,
-  indent: 1,
-  linesBefore: 3,
-  linesAfter: 2
-};
-function getLine(buffer3, lineStart, lineEnd, position, maxLineLength) {
-  let head = "";
-  let tail = "";
-  const maxHalfLength = Math.floor(maxLineLength / 2) - 1;
-  if (position - lineStart > maxHalfLength) {
-    head = " ... ";
-    lineStart = position - maxHalfLength + head.length;
-  }
-  if (lineEnd - position > maxHalfLength) {
-    tail = " ...";
-    lineEnd = position + maxHalfLength - tail.length;
-  }
-  return {
-    str: head + buffer3.slice(lineStart, lineEnd).replace(/\t/g, "\u2192") + tail,
-    pos: position - lineStart + head.length
-  };
-}
-function padStart2(string, max) {
-  return " ".repeat(Math.max(max - string.length, 0)) + string;
-}
-function makeSnippet(mark, options) {
-  if (!mark.buffer) return null;
-  const opts = {
-    ...DEFAULT_SNIPPET_OPTIONS,
-    ...options
-  };
-  const re = /\r?\n|\r|\0/g;
-  const lineStarts = [0];
-  const lineEnds = [];
-  let match4;
-  let foundLineNo = -1;
-  while (match4 = re.exec(mark.buffer)) {
-    lineEnds.push(match4.index);
-    lineStarts.push(match4.index + match4[0].length);
-    if (mark.position <= match4.index && foundLineNo < 0) foundLineNo = lineStarts.length - 2;
-  }
-  if (foundLineNo < 0) foundLineNo = lineStarts.length - 1;
-  let result = "";
-  const lineNoLength = Math.min(mark.line + opts.linesAfter, lineEnds.length).toString().length;
-  const maxLineLength = opts.maxLength - (opts.indent + lineNoLength + 3);
-  for (let i9 = 1; i9 <= opts.linesBefore; i9++) {
-    if (foundLineNo - i9 < 0) break;
-    const line2 = getLine(mark.buffer, lineStarts[foundLineNo - i9], lineEnds[foundLineNo - i9], mark.position - (lineStarts[foundLineNo] - lineStarts[foundLineNo - i9]), maxLineLength);
-    result = `${" ".repeat(opts.indent)}${padStart2((mark.line - i9 + 1).toString(), lineNoLength)} | ${line2.str}
-${result}`;
-  }
-  const line = getLine(mark.buffer, lineStarts[foundLineNo], lineEnds[foundLineNo], mark.position, maxLineLength);
-  result += `${" ".repeat(opts.indent)}${padStart2((mark.line + 1).toString(), lineNoLength)} | ${line.str}
-`;
-  result += `${"-".repeat(opts.indent + lineNoLength + 3 + line.pos)}^
-`;
-  for (let i9 = 1; i9 <= opts.linesAfter; i9++) {
-    if (foundLineNo + i9 >= lineEnds.length) break;
-    const line2 = getLine(mark.buffer, lineStarts[foundLineNo + i9], lineEnds[foundLineNo + i9], mark.position - (lineStarts[foundLineNo] - lineStarts[foundLineNo + i9]), maxLineLength);
-    result += `${" ".repeat(opts.indent)}${padStart2((mark.line + i9 + 1).toString(), lineNoLength)} | ${line2.str}
-`;
-  }
-  return result.replace(/\n$/, "");
-}
-function formatError(exception, compact) {
-  let where2 = "";
-  if (!exception.mark) return exception.reason;
-  if (exception.mark.name) where2 += `in "${exception.mark.name}" `;
-  where2 += `(${exception.mark.line + 1}:${exception.mark.column + 1})`;
-  if (!compact && exception.mark.snippet) where2 += `
-
-${exception.mark.snippet}`;
-  return `${exception.reason} ${where2}`;
-}
-var YAMLException = class YAMLException2 extends Error {
-  reason;
-  mark;
-  /**
-  * Optional `mark` contains source snippet data. Usually, use
-  * {@link YAMLException.throwAt} instead of passing it directly.
-  */
-  constructor(reason, mark) {
-    super();
-    this.name = "YAMLException";
-    this.reason = reason;
-    this.mark = mark;
-    this.message = formatError(this, false);
-    if (Error.captureStackTrace) Error.captureStackTrace(this, this.constructor);
-  }
-  /**
-  * Returns the formatted error, omitting the source snippet in compact mode.
-  */
-  toString(compact) {
-    return `${this.name}: ${formatError(this, compact)}`;
-  }
-  /**
-  * Builds a YAMLException with a source snippet and throws it. `source` is
-  * the raw input text; `position` is an offset into it.
-  */
-  static throwAt(source, position, message, filename = "") {
-    let line = 0;
-    let lineStart = 0;
-    for (let index = 0; index < position; index++) {
-      const ch = source.charCodeAt(index);
-      if (ch === 10) {
-        line++;
-        lineStart = index + 1;
-      } else if (ch === 13) {
-        line++;
-        if (source.charCodeAt(index + 1) === 10) index++;
-        lineStart = index + 1;
-      }
-    }
-    const mark = {
-      name: filename,
-      buffer: source,
-      position,
-      line,
-      column: position - lineStart
-    };
-    mark.snippet = makeSnippet(mark);
-    throw new YAMLException2(message, mark);
-  }
-};
-var EVENT_ID = {
-  DOCUMENT: 1,
-  SEQUENCE: 2,
-  MAPPING: 3,
-  SCALAR: 4,
-  ALIAS: 5,
-  POP: 6
-};
-var SCALAR_STYLE = {
-  PLAIN: 1,
-  SINGLE_QUOTED: 2,
-  DOUBLE_QUOTED: 3,
-  LITERAL_BLOCK: 4,
-  FOLDED_BLOCK: 5
-};
-var COLLECTION_STYLE = {
-  BLOCK: 1,
-  FLOW: 2
-};
-var CHOMPING_MODE = {
-  CLIP: 1,
-  STRIP: 2,
-  KEEP: 3
-};
-var NO_RANGE$3 = -1;
-function simpleEscapeSequence(c9) {
-  switch (c9) {
-    case 48:
-      return "\0";
-    case 97:
-      return "\x07";
-    case 98:
-      return "\b";
-    case 116:
-      return "	";
-    case 9:
-      return "	";
-    case 110:
-      return "\n";
-    case 118:
-      return "\v";
-    case 102:
-      return "\f";
-    case 114:
-      return "\r";
-    case 101:
-      return "\x1B";
-    case 32:
-      return " ";
-    case 34:
-      return '"';
-    case 47:
-      return "/";
-    case 92:
-      return "\\";
-    case 78:
-      return "\x85";
-    case 95:
-      return "\xA0";
-    case 76:
-      return "\u2028";
-    case 80:
-      return "\u2029";
-    default:
-      return "";
-  }
-}
-var simpleEscapeCheck = new Array(256);
-var simpleEscapeMap = new Array(256);
-for (let i9 = 0; i9 < 256; i9++) {
-  simpleEscapeCheck[i9] = simpleEscapeSequence(i9) ? 1 : 0;
-  simpleEscapeMap[i9] = simpleEscapeSequence(i9);
-}
-function charFromCodepoint(c9) {
-  if (c9 <= 65535) return String.fromCharCode(c9);
-  return String.fromCharCode((c9 - 65536 >> 10) + 55296, (c9 - 65536 & 1023) + 56320);
-}
-function fromHexCode$1(c9) {
-  if (c9 >= 48 && c9 <= 57) return c9 - 48;
-  return (c9 | 32) - 97 + 10;
-}
-function escapedHexLen$1(c9) {
-  if (c9 === 120) return 2;
-  if (c9 === 117) return 4;
-  return 8;
-}
-function skipFoldedBreaks(input, position, end2) {
-  let breaks = 0;
-  while (position < end2) {
-    const ch = input.charCodeAt(position);
-    if (ch === 10) {
-      breaks++;
-      position++;
-    } else if (ch === 13) {
-      breaks++;
-      position++;
-      if (input.charCodeAt(position) === 10) position++;
-    } else if (ch === 32 || ch === 9) position++;
-    else break;
-  }
-  return {
-    position,
-    breaks
-  };
-}
-function foldedBreaks(count) {
-  if (count === 1) return " ";
-  return "\n".repeat(count - 1);
-}
-function getPlainValue(input, start, end2) {
-  let result = "";
-  let position = start;
-  let captureStart = start;
-  let captureEnd = start;
-  while (position < end2) {
-    const ch = input.charCodeAt(position);
-    if (ch === 10 || ch === 13) {
-      result += input.slice(captureStart, captureEnd);
-      const fold = skipFoldedBreaks(input, position, end2);
-      result += foldedBreaks(fold.breaks);
-      position = captureStart = captureEnd = fold.position;
-    } else {
-      position++;
-      if (ch !== 32 && ch !== 9) captureEnd = position;
-    }
-  }
-  return result + input.slice(captureStart, captureEnd);
-}
-function getSingleQuotedValue(input, start, end2) {
-  let result = "";
-  let position = start;
-  let captureStart = start;
-  let captureEnd = start;
-  while (position < end2) {
-    const ch = input.charCodeAt(position);
-    if (ch === 39) {
-      result += input.slice(captureStart, position) + "'";
-      position += 2;
-      captureStart = captureEnd = position;
-    } else if (ch === 10 || ch === 13) {
-      result += input.slice(captureStart, captureEnd);
-      const fold = skipFoldedBreaks(input, position, end2);
-      result += foldedBreaks(fold.breaks);
-      position = captureStart = captureEnd = fold.position;
-    } else {
-      position++;
-      if (ch !== 32 && ch !== 9) captureEnd = position;
-    }
-  }
-  return result + input.slice(captureStart, end2);
-}
-function getDoubleQuotedValue(input, start, end2) {
-  let result = "";
-  let position = start;
-  let captureStart = start;
-  let captureEnd = start;
-  while (position < end2) {
-    const ch = input.charCodeAt(position);
-    if (ch === 92) {
-      result += input.slice(captureStart, position);
-      position++;
-      const escaped = input.charCodeAt(position);
-      if (escaped === 10 || escaped === 13) position = skipFoldedBreaks(input, position, end2).position;
-      else if (escaped < 256 && simpleEscapeCheck[escaped]) {
-        result += simpleEscapeMap[escaped];
-        position++;
-      } else {
-        let hexLength = escapedHexLen$1(escaped);
-        let hexResult = 0;
-        for (; hexLength > 0; hexLength--) {
-          position++;
-          const digit2 = fromHexCode$1(input.charCodeAt(position));
-          hexResult = (hexResult << 4) + digit2;
-        }
-        result += charFromCodepoint(hexResult);
-        position++;
-      }
-      captureStart = captureEnd = position;
-    } else if (ch === 10 || ch === 13) {
-      result += input.slice(captureStart, captureEnd);
-      const fold = skipFoldedBreaks(input, position, end2);
-      result += foldedBreaks(fold.breaks);
-      position = captureStart = captureEnd = fold.position;
-    } else {
-      position++;
-      if (ch !== 32 && ch !== 9) captureEnd = position;
-    }
-  }
-  return result + input.slice(captureStart, end2);
-}
-function getBlockValue(input, start, end2, indent, chomping, folded) {
-  const textIndent = indent < 0 ? 0 : indent;
-  const region = input.slice(start, end2).replace(/\r\n?/g, "\n");
-  const lines = region === "" ? [] : (region.endsWith("\n") ? region.slice(0, -1) : region).split("\n");
-  let result = "";
-  let didReadContent = false;
-  let emptyLines = 0;
-  let atMoreIndented = false;
-  for (const line of lines) {
-    let column = 0;
-    while (column < textIndent && line.charCodeAt(column) === 32) column++;
-    if (indent < 0 || column >= line.length) {
-      emptyLines++;
-      continue;
-    }
-    const content = line.slice(textIndent);
-    const first = content.charCodeAt(0);
-    if (folded) {
-      if (first === 32 || first === 9) {
-        atMoreIndented = true;
-        result += "\n".repeat(didReadContent ? 1 + emptyLines : emptyLines);
-      } else if (atMoreIndented) {
-        atMoreIndented = false;
-        result += "\n".repeat(emptyLines + 1);
-      } else if (emptyLines === 0) {
-        if (didReadContent) result += " ";
-      } else result += "\n".repeat(emptyLines);
-    } else result += "\n".repeat(didReadContent ? 1 + emptyLines : emptyLines);
-    result += content;
-    didReadContent = true;
-    emptyLines = 0;
-  }
-  if (chomping === CHOMPING_MODE.KEEP) result += "\n".repeat(didReadContent ? 1 + emptyLines : emptyLines);
-  else if (chomping !== CHOMPING_MODE.STRIP) {
-    if (didReadContent) result += "\n";
-  }
-  return result;
-}
-function getScalarValue(input, scalar) {
-  if (scalar.valueStart === NO_RANGE$3) return "";
-  const { valueStart, valueEnd } = scalar;
-  if (scalar.fast) return input.slice(valueStart, valueEnd);
-  switch (scalar.style) {
-    case SCALAR_STYLE.SINGLE_QUOTED:
-      return getSingleQuotedValue(input, valueStart, valueEnd);
-    case SCALAR_STYLE.DOUBLE_QUOTED:
-      return getDoubleQuotedValue(input, valueStart, valueEnd);
-    case SCALAR_STYLE.LITERAL_BLOCK:
-      return getBlockValue(input, valueStart, valueEnd, scalar.indent, scalar.chomping, false);
-    case SCALAR_STYLE.FOLDED_BLOCK:
-      return getBlockValue(input, valueStart, valueEnd, scalar.indent, scalar.chomping, true);
-    default:
-      return getPlainValue(input, valueStart, valueEnd);
-  }
-}
-var DEFAULT_TAG_HANDLERS = Object.assign(/* @__PURE__ */ Object.create(null), {
-  "!": "!",
-  "!!": "tag:yaml.org,2002:"
-});
-var TAG_SUFFIX_CHARS = "-#;/?:@&=+$_.~*'()";
-var TAG_URI_CHARS = TAG_SUFFIX_CHARS + "!,[]";
-function tagPercentDecode(source) {
-  let result = "";
-  let index = 0;
-  while (index < source.length) {
-    if (source.charCodeAt(index) !== 37) {
-      result += source[index++];
-      continue;
-    }
-    let ch = parseInt(source.slice(index + 1, index + 3), 16);
-    index += 3;
-    if (ch >= 192) {
-      let remaining = ch < 224 ? 1 : ch < 240 ? 2 : 3;
-      ch &= (1 << 6 - remaining) - 1;
-      while (remaining-- > 0) {
-        ch = ch << 6 | parseInt(source.slice(index + 1, index + 3), 16) & 63;
-        index += 3;
-      }
-    }
-    if (ch < 65536) result += String.fromCharCode(ch);
-    else {
-      ch -= 65536;
-      result += String.fromCharCode(55296 | ch >> 10, 56320 | ch & 1023);
-    }
-  }
-  return result;
-}
-function tagNameFull(rawTag, tagHandlers) {
-  if (rawTag.startsWith("!<") && rawTag.endsWith(">")) return tagPercentDecode(rawTag.slice(2, -1));
-  const handleEnd = rawTag.indexOf("!", 1);
-  const handle = handleEnd === -1 ? "!" : rawTag.slice(0, handleEnd + 1);
-  return tagPercentDecode(tagHandlers?.[handle] ?? DEFAULT_TAG_HANDLERS[handle] ?? handle) + tagPercentDecode(rawTag.slice(handle.length));
-}
-var NO_RANGE$2 = -1;
-var MERGE_TAG_NAME = "tag:yaml.org,2002:merge";
-var DEFAULT_CONSTRUCTOR_OPTIONS = {
-  filename: "",
-  schema: CORE_SCHEMA,
-  json: false,
-  maxTotalMergeKeys: 1e4,
-  maxAliases: -1
-};
-function eventPosition$1(event) {
-  if ("tagStart" in event && event.tagStart !== NO_RANGE$2) return event.tagStart;
-  if ("anchorStart" in event && event.anchorStart !== NO_RANGE$2) return event.anchorStart;
-  if ("valueStart" in event && event.valueStart !== NO_RANGE$2) return event.valueStart;
-  if ("start" in event) return event.start;
-  return 0;
-}
-function throwError$1(state7, message) {
-  YAMLException.throwAt(state7.source, state7.position, message, state7.filename);
-}
-function finalizeCollection(state7, position, tag, carrier) {
-  try {
-    return tag.finalize(carrier);
-  } catch (error3) {
-    if (error3 instanceof YAMLException) throw error3;
-    YAMLException.throwAt(state7.source, position, error3 instanceof Error ? error3.message : String(error3), state7.filename);
-  }
-}
-function constructScalar(state7, event) {
-  const source = getScalarValue(state7.source, event);
-  const rawTag = event.tagStart === NO_RANGE$2 ? "" : state7.source.slice(event.tagStart, event.tagEnd);
-  const strTag2 = state7.schema.defaultScalarTag;
-  if (rawTag !== "") {
-    if (rawTag === "!") return {
-      value: source,
-      tag: strTag2
-    };
-    const tagName = tagNameFull(rawTag, state7.tagHandlers);
-    const scalarTag = state7.schema.lookupScalarTag(tagName);
-    if (scalarTag) {
-      const result = scalarTag.resolve(source, true, tagName);
-      if (result === NOT_RESOLVED) throwError$1(state7, `cannot resolve a node with !<${tagName}> explicit tag`);
-      return {
-        value: result,
-        tag: scalarTag
-      };
-    }
-    const collectionTagDef = state7.schema.lookupMappingTag(tagName) ?? state7.schema.lookupSequenceTag(tagName);
-    if (collectionTagDef) {
-      if (source !== "") throwError$1(state7, `cannot resolve a node with !<${tagName}> explicit tag`);
-      const carrier = collectionTagDef.create(tagName);
-      return {
-        value: collectionTagDef.carrierIsResult ? carrier : finalizeCollection(state7, state7.position, collectionTagDef, carrier),
-        tag: collectionTagDef
-      };
-    }
-    throwError$1(state7, `unknown scalar tag !<${tagName}>`);
-  }
-  if (event.style === SCALAR_STYLE.PLAIN) return state7.schema.resolveImplicitScalarTag(source);
-  return {
-    value: strTag2.resolve(source, false, strTag2.tagName),
-    tag: strTag2
-  };
-}
-function collectionTagName(state7, event, defaultTagName) {
-  const rawTag = event.tagStart === NO_RANGE$2 ? "" : state7.source.slice(event.tagStart, event.tagEnd);
-  return rawTag === "" || rawTag === "!" ? defaultTagName : tagNameFull(rawTag, state7.tagHandlers);
-}
-function isMappingTag(tag) {
-  return tag.nodeKind === "mapping";
-}
-function chargeMergeWork(state7) {
-  state7.totalMergeKeys++;
-  if (state7.maxTotalMergeKeys !== -1 && state7.totalMergeKeys > state7.maxTotalMergeKeys) throwError$1(state7, `merge keys exceeded maxTotalMergeKeys (${state7.maxTotalMergeKeys})`);
-}
-function mergeKeys(state7, frame, source, sourceTag) {
-  chargeMergeWork(state7);
-  for (const sourceKey of sourceTag.keys(source)) {
-    chargeMergeWork(state7);
-    if (frame.tag.has(frame.value, sourceKey)) continue;
-    const err = frame.tag.addPair(frame.value, sourceKey, sourceTag.get(source, sourceKey));
-    if (err) throwError$1(state7, err);
-    frame.overridable ??= /* @__PURE__ */ new Set();
-    frame.overridable.add(sourceKey);
-  }
-}
-function mergeSource(state7, frame, source, sourceTag) {
-  state7.position = frame.keyPosition;
-  if (isMappingTag(sourceTag)) mergeKeys(state7, frame, source, sourceTag);
-  else if (sourceTag.nodeKind === "sequence" && Array.isArray(source)) {
-    if (source.length > 100) throwError$1(state7, "abnormal merge sequence size");
-    for (const element of source) {
-      const elementTag = state7.nodeTags.get(element);
-      if (!elementTag) throwError$1(state7, "cannot merge mappings; the provided source object is unacceptable");
-      mergeKeys(state7, frame, element, elementTag);
-    }
-  } else throwError$1(state7, "cannot merge mappings; the provided source object is unacceptable");
-}
-function addMappingValue(state7, frame, key, value, tag) {
-  state7.position = frame.keyPosition;
-  if (frame.keyIsMerge) {
-    mergeSource(state7, frame, value, tag);
-    return;
-  }
-  if (!state7.json && frame.tag.has(frame.value, key) && !frame.overridable?.has(key)) throwError$1(state7, "duplicated mapping key");
-  const err = frame.tag.addPair(frame.value, key, value);
-  if (err) throwError$1(state7, err);
-  frame.overridable?.delete(key);
-}
-function addValue(state7, value, tag) {
-  const frame = state7.frames[state7.frames.length - 1];
-  if (frame.kind === "document") {
-    frame.value = value;
-    frame.hasValue = true;
-  } else if (frame.kind === "sequence") {
-    if (isMappingTag(tag)) state7.nodeTags.set(value, tag);
-    const err = frame.tag.addItem(frame.value, value, frame.index++);
-    if (err) throwError$1(state7, err);
-  } else if (frame.hasKey) {
-    const key = frame.key;
-    frame.key = void 0;
-    frame.hasKey = false;
-    addMappingValue(state7, frame, key, value, tag);
-  } else {
-    frame.key = value;
-    frame.keyPosition = state7.position;
-    frame.hasKey = true;
-    frame.keyIsMerge = tag.tagName === MERGE_TAG_NAME;
-  }
-}
-function storeAnchor(state7, event, value, tag, isValueFinal) {
-  if (event.anchorStart !== NO_RANGE$2) {
-    const anchor = {
-      value,
-      tag,
-      isValueFinal
-    };
-    state7.anchors.set(state7.source.slice(event.anchorStart, event.anchorEnd), anchor);
-    return anchor;
-  }
-  return null;
-}
-function constructFromEvents(events2, options) {
-  const state7 = {
-    ...DEFAULT_CONSTRUCTOR_OPTIONS,
-    ...options,
-    events: events2,
-    documents: [],
-    eventIndex: 0,
-    position: 0,
-    frames: [],
-    anchors: /* @__PURE__ */ new Map(),
-    nodeTags: /* @__PURE__ */ new Map(),
-    tagHandlers: /* @__PURE__ */ Object.create(null),
-    totalMergeKeys: 0,
-    aliasCount: 0
-  };
-  while (state7.eventIndex < state7.events.length) {
-    const event = state7.events[state7.eventIndex++];
-    state7.position = eventPosition$1(event);
-    switch (event.type) {
-      case EVENT_ID.DOCUMENT:
-        state7.anchors = /* @__PURE__ */ new Map();
-        state7.nodeTags = /* @__PURE__ */ new Map();
-        state7.aliasCount = 0;
-        state7.tagHandlers = /* @__PURE__ */ Object.create(null);
-        for (const directive of event.directives) if (directive.kind === "tag") state7.tagHandlers[directive.handle] = directive.prefix;
-        state7.frames.push({
-          kind: "document",
-          position: state7.position,
-          value: void 0,
-          hasValue: false
-        });
-        break;
-      case EVENT_ID.SCALAR: {
-        const { value, tag } = constructScalar(state7, event);
-        storeAnchor(state7, event, value, tag, true);
-        addValue(state7, value, tag);
-        break;
-      }
-      case EVENT_ID.SEQUENCE: {
-        const tagName = collectionTagName(state7, event, "tag:yaml.org,2002:seq");
-        const tag = state7.schema.lookupSequenceTag(tagName);
-        if (!tag) throwError$1(state7, `unknown sequence tag !<${tagName}>`);
-        const value = tag.create(tagName);
-        const anchor = storeAnchor(state7, event, value, tag, tag.carrierIsResult);
-        state7.frames.push({
-          kind: "sequence",
-          position: state7.position,
-          value,
-          tag,
-          anchor,
-          index: 0
-        });
-        break;
-      }
-      case EVENT_ID.MAPPING: {
-        const tagName = collectionTagName(state7, event, "tag:yaml.org,2002:map");
-        const tag = state7.schema.lookupMappingTag(tagName);
-        if (!tag) throwError$1(state7, `unknown mapping tag !<${tagName}>`);
-        const value = tag.create(tagName);
-        const anchor = storeAnchor(state7, event, value, tag, tag.carrierIsResult);
-        state7.frames.push({
-          kind: "mapping",
-          position: state7.position,
-          value,
-          tag,
-          anchor,
-          key: void 0,
-          keyPosition: state7.position,
-          hasKey: false,
-          keyIsMerge: false,
-          overridable: null
-        });
-        break;
-      }
-      case EVENT_ID.ALIAS: {
-        if (state7.maxAliases !== -1 && ++state7.aliasCount > state7.maxAliases) throwError$1(state7, `aliases exceeded maxAliases (${state7.maxAliases})`);
-        const name = state7.source.slice(event.anchorStart, event.anchorEnd);
-        const anchor = state7.anchors.get(name);
-        if (!anchor) throwError$1(state7, `unidentified alias "${name}"`);
-        if (!anchor.isValueFinal) throwError$1(state7, `recursive alias "${name}" is not supported for tag ${anchor.tag.tagName} because it uses finalize()`);
-        addValue(state7, anchor.value, anchor.tag);
-        break;
-      }
-      case EVENT_ID.POP: {
-        const frame = state7.frames.pop();
-        if (frame.kind === "mapping" && frame.hasKey) {
-          state7.position = frame.keyPosition;
-          throwError$1(state7, "incomplete mapping pair in event stream");
-        }
-        if (frame.kind === "document") state7.documents.push(frame.value);
-        else {
-          const value = frame.tag.carrierIsResult ? frame.value : finalizeCollection(state7, frame.position, frame.tag, frame.value);
-          if (frame.anchor) {
-            frame.anchor.value = value;
-            frame.anchor.isValueFinal = true;
-          }
-          addValue(state7, value, frame.tag);
-        }
-        break;
-      }
-    }
-  }
-  return state7.documents;
-}
-var NO_RANGE$1 = -1;
-var HAS_OWN = Object.prototype.hasOwnProperty;
-var CONTEXT_FLOW_IN = 1;
-var CONTEXT_FLOW_OUT = 2;
-var CONTEXT_BLOCK_IN = 3;
-var CONTEXT_BLOCK_OUT = 4;
-var PATTERN_NON_PRINTABLE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x84\x86-\x9F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]/;
-var PATTERN_FLOW_INDICATORS = /[,\[\]{}]/;
-var PATTERN_TAG_HANDLE = /^(?:!|!!|![0-9A-Za-z-]+!)$/;
-var NS_URI_CHAR = String.raw`(?:%[0-9A-Fa-f]{2}|[0-9A-Za-z\-#;/?:@&=+$,_.!~*'()\[\]])`;
-var NS_TAG_CHAR = String.raw`(?:%[0-9A-Fa-f]{2}|[0-9A-Za-z\-#;/?:@&=+$.~*'()_])`;
-var PATTERN_TAG_URI = new RegExp(`^(?:${NS_URI_CHAR})*$`);
-var PATTERN_TAG_SUFFIX = new RegExp(`^(?:${NS_TAG_CHAR})+$`);
-var PATTERN_TAG_PREFIX = new RegExp(`^(?:!(?:${NS_URI_CHAR})*|${NS_TAG_CHAR}(?:${NS_URI_CHAR})*)$`);
-var DEFAULT_PARSER_OPTIONS = {
-  filename: "",
-  maxDepth: 100
-};
-function addDocumentEvent(state7, explicitStart, explicitEnd) {
-  state7.events.push({
-    type: EVENT_ID.DOCUMENT,
-    explicitStart,
-    explicitEnd,
-    directives: state7.directives
-  });
-}
-function addSequenceEvent(state7, start, anchorStart, anchorEnd, tagStart, tagEnd, style) {
-  state7.events.push({
-    type: EVENT_ID.SEQUENCE,
-    start,
-    anchorStart,
-    anchorEnd,
-    tagStart,
-    tagEnd,
-    style
-  });
-}
-function addMappingEvent(state7, start, anchorStart, anchorEnd, tagStart, tagEnd, style) {
-  state7.events.push({
-    type: EVENT_ID.MAPPING,
-    start,
-    anchorStart,
-    anchorEnd,
-    tagStart,
-    tagEnd,
-    style
-  });
-}
-function insertFlowPairMappingEvent(state7, snapshot2) {
-  state7.events.splice(snapshot2.eventsLength, 0, {
-    type: EVENT_ID.MAPPING,
-    start: snapshot2.position,
-    anchorStart: NO_RANGE$1,
-    anchorEnd: NO_RANGE$1,
-    tagStart: NO_RANGE$1,
-    tagEnd: NO_RANGE$1,
-    style: COLLECTION_STYLE.FLOW
-  });
-}
-function addScalarEvent(state7, valueStart, valueEnd, anchorStart, anchorEnd, tagStart, tagEnd, style, chomping = CHOMPING_MODE.CLIP, indent = -1, fast = false) {
-  state7.events.push({
-    type: EVENT_ID.SCALAR,
-    valueStart,
-    valueEnd,
-    anchorStart,
-    anchorEnd,
-    tagStart,
-    tagEnd,
-    style,
-    chomping,
-    indent,
-    fast
-  });
-}
-function addAliasEvent(state7, anchorStart, anchorEnd) {
-  state7.events.push({
-    type: EVENT_ID.ALIAS,
-    anchorStart,
-    anchorEnd
-  });
-}
-function addPopEvent(state7) {
-  state7.events.push({ type: EVENT_ID.POP });
-}
-function addEmptyScalarEvent(state7) {
-  addScalarEvent(state7, NO_RANGE$1, NO_RANGE$1, NO_RANGE$1, NO_RANGE$1, NO_RANGE$1, NO_RANGE$1, SCALAR_STYLE.PLAIN);
-}
-function emptyProperties() {
-  return {
-    anchorStart: NO_RANGE$1,
-    anchorEnd: NO_RANGE$1,
-    tagStart: NO_RANGE$1,
-    tagEnd: NO_RANGE$1
-  };
-}
-function snapshotState(state7) {
-  return {
-    position: state7.position,
-    line: state7.line,
-    lineStart: state7.lineStart,
-    lineIndent: state7.lineIndent,
-    firstTabInLine: state7.firstTabInLine,
-    eventsLength: state7.events.length
-  };
-}
-function restoreState(state7, snapshot2) {
-  state7.position = snapshot2.position;
-  state7.line = snapshot2.line;
-  state7.lineStart = snapshot2.lineStart;
-  state7.lineIndent = snapshot2.lineIndent;
-  state7.firstTabInLine = snapshot2.firstTabInLine;
-  state7.events.length = snapshot2.eventsLength;
-}
-function throwError(state7, message) {
-  YAMLException.throwAt(state7.input.slice(0, state7.length), state7.position, message, state7.filename);
-}
-function isEol(c9) {
-  return c9 === 10 || c9 === 13;
-}
-function isWhiteSpace2(c9) {
-  return c9 === 9 || c9 === 32;
-}
-function isWsOrEol(c9) {
-  return isWhiteSpace2(c9) || isEol(c9);
-}
-function isWsOrEolOrEnd(c9) {
-  return c9 === 0 || isWsOrEol(c9);
-}
-function isFlowIndicator(c9) {
-  return c9 === 44 || c9 === 91 || c9 === 93 || c9 === 123 || c9 === 125;
-}
-function fromDecimalCode(c9) {
-  return c9 >= 48 && c9 <= 57 ? c9 - 48 : -1;
-}
-function fromHexCode(c9) {
-  if (c9 >= 48 && c9 <= 57) return c9 - 48;
-  const lc = c9 | 32;
-  if (lc >= 97 && lc <= 102) return lc - 97 + 10;
-  return -1;
-}
-function escapedHexLen(c9) {
-  if (c9 === 120) return 2;
-  if (c9 === 117) return 4;
-  if (c9 === 85) return 8;
-  return 0;
-}
-function isSimpleEscape(c9) {
-  return c9 === 48 || c9 === 97 || c9 === 98 || c9 === 116 || c9 === 9 || c9 === 110 || c9 === 118 || c9 === 102 || c9 === 114 || c9 === 101 || c9 === 32 || c9 === 34 || c9 === 47 || c9 === 92 || c9 === 78 || c9 === 95 || c9 === 76 || c9 === 80;
-}
-function consumeLineBreak(state7) {
-  if (state7.input.charCodeAt(state7.position) === 10) state7.position++;
-  else {
-    state7.position++;
-    if (state7.input.charCodeAt(state7.position) === 10) state7.position++;
-  }
-  state7.line++;
-  state7.lineStart = state7.position;
-  state7.lineIndent = 0;
-  state7.firstTabInLine = -1;
-}
-function skipSeparationSpace(state7, allowComments) {
-  let lineBreaks = 0;
-  let ch = state7.input.charCodeAt(state7.position);
-  let hasSeparation = state7.position === state7.lineStart || isWsOrEol(state7.input.charCodeAt(state7.position - 1));
-  while (ch !== 0) {
-    while (isWhiteSpace2(ch)) {
-      hasSeparation = true;
-      if (ch === 9 && state7.firstTabInLine === -1) state7.firstTabInLine = state7.position;
-      ch = state7.input.charCodeAt(++state7.position);
-    }
-    if (allowComments && hasSeparation && ch === 35) do
-      ch = state7.input.charCodeAt(++state7.position);
-    while (!isEol(ch) && ch !== 0);
-    if (!isEol(ch)) break;
-    consumeLineBreak(state7);
-    lineBreaks++;
-    hasSeparation = true;
-    ch = state7.input.charCodeAt(state7.position);
-    while (ch === 32) {
-      state7.lineIndent++;
-      ch = state7.input.charCodeAt(++state7.position);
-    }
-  }
-  return lineBreaks;
-}
-function testDocumentSeparator(state7, position = state7.position) {
-  const ch = state7.input.charCodeAt(position);
-  if ((ch === 45 || ch === 46) && ch === state7.input.charCodeAt(position + 1) && ch === state7.input.charCodeAt(position + 2)) {
-    const following = state7.input.charCodeAt(position + 3);
-    return following === 0 || isWsOrEol(following);
-  }
-  return false;
-}
-function skipByteOrderMark(state7) {
-  if (state7.position === state7.lineStart && state7.input.charCodeAt(state7.position) === 65279) {
-    state7.position++;
-    state7.lineStart = state7.position;
-  }
-}
-function testDocumentBoundary(state7) {
-  if (state7.position !== state7.lineStart) return false;
-  if (testDocumentSeparator(state7)) return true;
-  if (state7.input.charCodeAt(state7.position) !== 65279) return false;
-  const snapshot2 = snapshotState(state7);
-  skipByteOrderMark(state7);
-  skipSeparationSpace(state7, true);
-  const ch = state7.input.charCodeAt(state7.position);
-  const result = state7.position === state7.lineStart && (ch === 37 || ch === 45 && testDocumentSeparator(state7));
-  restoreState(state7, snapshot2);
-  return result;
-}
-function skipUntilLineEnd(state7) {
-  let ch = state7.input.charCodeAt(state7.position);
-  while (ch !== 0 && !isEol(ch)) ch = state7.input.charCodeAt(++state7.position);
-}
-function checkPrintable(state7, start, end2) {
-  const match4 = PATTERN_NON_PRINTABLE.exec(state7.input.slice(start, end2));
-  if (match4 !== null) {
-    state7.position = start + match4.index + match4[0].length - 1;
-    throwError(state7, "the stream contains non-printable characters");
-  }
-}
-function readTagProperty(state7, props, inFlow) {
-  if (state7.input.charCodeAt(state7.position) !== 33) return false;
-  if (props.tagStart !== NO_RANGE$1) throwError(state7, "duplication of a tag property");
-  const start = state7.position;
-  let isVerbatim = false;
-  let isNamed = false;
-  let tagHandle = "!";
-  let ch = state7.input.charCodeAt(++state7.position);
-  if (ch === 60) {
-    isVerbatim = true;
-    ch = state7.input.charCodeAt(++state7.position);
-  } else if (ch === 33) {
-    isNamed = true;
-    tagHandle = "!!";
-    ch = state7.input.charCodeAt(++state7.position);
-  }
-  let suffixStart = state7.position;
-  let tagName;
-  if (isVerbatim) {
-    while (ch !== 0 && ch !== 62) ch = state7.input.charCodeAt(++state7.position);
-    if (ch !== 62) throwError(state7, "unexpected end of the stream within a verbatim tag");
-    tagName = state7.input.slice(suffixStart, state7.position);
-    state7.position++;
-  } else {
-    while (ch !== 0 && !isWsOrEol(ch) && !(inFlow && isFlowIndicator(ch))) {
-      if (ch === 33) {
-        if (!isNamed) {
-          tagHandle = state7.input.slice(suffixStart - 1, state7.position + 1);
-          if (!PATTERN_TAG_HANDLE.test(tagHandle)) throwError(state7, "named tag handle cannot contain such characters");
-          isNamed = true;
-          suffixStart = state7.position + 1;
-        } else throwError(state7, "tag suffix cannot contain exclamation marks");
-      }
-      ch = state7.input.charCodeAt(++state7.position);
-    }
-    tagName = state7.input.slice(suffixStart, state7.position);
-    if (PATTERN_FLOW_INDICATORS.test(tagName)) throwError(state7, "tag suffix cannot contain flow indicator characters");
-  }
-  if (tagName && !(isVerbatim ? PATTERN_TAG_URI.test(tagName) : PATTERN_TAG_SUFFIX.test(tagName))) throwError(state7, `tag name cannot contain such characters: ${tagName}`);
-  if (!isVerbatim && tagHandle !== "!" && tagHandle !== "!!" && !HAS_OWN.call(state7.tagHandlers, tagHandle)) throwError(state7, `undeclared tag handle "${tagHandle}"`);
-  props.tagStart = start;
-  props.tagEnd = state7.position;
-  return true;
-}
-function readAnchorProperty(state7, props) {
-  if (state7.input.charCodeAt(state7.position) !== 38) return false;
-  if (props.anchorStart !== NO_RANGE$1) throwError(state7, "duplication of an anchor property");
-  state7.position++;
-  const start = state7.position;
-  while (state7.input.charCodeAt(state7.position) !== 0 && !isWsOrEol(state7.input.charCodeAt(state7.position)) && !isFlowIndicator(state7.input.charCodeAt(state7.position))) state7.position++;
-  if (state7.position === start) throwError(state7, "name of an anchor node must contain at least one character");
-  props.anchorStart = start;
-  props.anchorEnd = state7.position;
-  return true;
-}
-function readAlias(state7, props) {
-  if (state7.input.charCodeAt(state7.position) !== 42) return false;
-  if (props.anchorStart !== NO_RANGE$1 || props.tagStart !== NO_RANGE$1) throwError(state7, "alias node should not have any properties");
-  state7.position++;
-  const start = state7.position;
-  while (state7.input.charCodeAt(state7.position) !== 0 && !isWsOrEol(state7.input.charCodeAt(state7.position)) && !isFlowIndicator(state7.input.charCodeAt(state7.position))) state7.position++;
-  if (state7.position === start) throwError(state7, "name of an alias node must contain at least one character");
-  addAliasEvent(state7, start, state7.position);
-  return true;
-}
-function readFlowScalarBreak(state7, nodeIndent) {
-  skipSeparationSpace(state7, false);
-  if (state7.lineIndent < nodeIndent) throwError(state7, "deficient indentation");
-}
-function readSingleQuotedScalar(state7, nodeIndent, props) {
-  if (state7.input.charCodeAt(state7.position) !== 39) return false;
-  state7.position++;
-  const start = state7.position;
-  let simple = true;
-  while (state7.input.charCodeAt(state7.position) !== 0) {
-    const ch = state7.input.charCodeAt(state7.position);
-    if (ch === 39) {
-      if (state7.input.charCodeAt(state7.position + 1) === 39) {
-        simple = false;
-        state7.position += 2;
-        continue;
-      }
-      const end2 = state7.position;
-      state7.position++;
-      addScalarEvent(state7, start, end2, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, SCALAR_STYLE.SINGLE_QUOTED, CHOMPING_MODE.CLIP, -1, simple);
-      return true;
-    }
-    if (isEol(ch)) {
-      simple = false;
-      readFlowScalarBreak(state7, nodeIndent);
-    } else if (state7.position === state7.lineStart && testDocumentSeparator(state7)) throwError(state7, "unexpected end of the document within a single quoted scalar");
-    else if (ch !== 9 && ch < 32) throwError(state7, "expected valid JSON character");
-    else state7.position++;
-  }
-  throwError(state7, "unexpected end of the stream within a single quoted scalar");
-}
-function readDoubleQuotedScalar(state7, nodeIndent, props) {
-  if (state7.input.charCodeAt(state7.position) !== 34) return false;
-  state7.position++;
-  const start = state7.position;
-  let simple = true;
-  while (state7.input.charCodeAt(state7.position) !== 0) {
-    const ch = state7.input.charCodeAt(state7.position);
-    if (ch === 34) {
-      const end2 = state7.position;
-      state7.position++;
-      addScalarEvent(state7, start, end2, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, SCALAR_STYLE.DOUBLE_QUOTED, CHOMPING_MODE.CLIP, -1, simple);
-      return true;
-    }
-    if (ch === 92) {
-      simple = false;
-      const escaped = state7.input.charCodeAt(++state7.position);
-      if (isEol(escaped)) readFlowScalarBreak(state7, nodeIndent);
-      else if (isSimpleEscape(escaped)) state7.position++;
-      else {
-        let hexLength = escapedHexLen(escaped);
-        if (hexLength === 0) throwError(state7, "unknown escape sequence");
-        while (hexLength-- > 0) {
-          state7.position++;
-          if (fromHexCode(state7.input.charCodeAt(state7.position)) < 0) throwError(state7, "expected hexadecimal character");
-        }
-        state7.position++;
-      }
-    } else if (isEol(ch)) {
-      simple = false;
-      readFlowScalarBreak(state7, nodeIndent);
-    } else if (state7.position === state7.lineStart && testDocumentSeparator(state7)) throwError(state7, "unexpected end of the document within a double quoted scalar");
-    else if (ch !== 9 && ch < 32) throwError(state7, "expected valid JSON character");
-    else state7.position++;
-  }
-  throwError(state7, "unexpected end of the stream within a double quoted scalar");
-}
-function readBlockScalar(state7, parentIndent, props) {
-  const ch = state7.input.charCodeAt(state7.position);
-  let chomping = CHOMPING_MODE.CLIP;
-  let indent = -1;
-  let detectedIndent = false;
-  if (ch !== 124 && ch !== 62) return false;
-  const style = ch === 124 ? SCALAR_STYLE.LITERAL_BLOCK : SCALAR_STYLE.FOLDED_BLOCK;
-  state7.position++;
-  while (state7.input.charCodeAt(state7.position) !== 0) {
-    const current = state7.input.charCodeAt(state7.position);
-    const digit2 = fromDecimalCode(current);
-    if (current === 43 || current === 45) {
-      if (chomping !== CHOMPING_MODE.CLIP) throwError(state7, "repeat of a chomping mode identifier");
-      chomping = current === 43 ? CHOMPING_MODE.KEEP : CHOMPING_MODE.STRIP;
-      state7.position++;
-    } else if (digit2 >= 0) {
-      if (digit2 === 0) throwError(state7, "bad explicit indentation width of a block scalar; it cannot be less than one");
-      if (detectedIndent) throwError(state7, "repeat of an indentation width identifier");
-      indent = parentIndent + digit2 - 1;
-      detectedIndent = true;
-      state7.position++;
-    } else break;
-  }
-  let hadWhitespace = false;
-  while (isWhiteSpace2(state7.input.charCodeAt(state7.position))) {
-    hadWhitespace = true;
-    state7.position++;
-  }
-  if (hadWhitespace && state7.input.charCodeAt(state7.position) === 35) skipUntilLineEnd(state7);
-  if (isEol(state7.input.charCodeAt(state7.position))) consumeLineBreak(state7);
-  else if (state7.input.charCodeAt(state7.position) !== 0) throwError(state7, "a line break is expected");
-  let contentIndent = detectedIndent ? indent : -1;
-  let maxLeadingIndent = 0;
-  const valueStart = state7.position;
-  let valueEnd = state7.position;
-  while (state7.input.charCodeAt(state7.position) !== 0) {
-    const linePosition = state7.position;
-    let column = 0;
-    while (state7.input.charCodeAt(linePosition + column) === 32) column++;
-    const first = state7.input.charCodeAt(linePosition + column);
-    if (first === 0) {
-      if (contentIndent >= 0) {
-        if (column > contentIndent) valueEnd = linePosition + column;
-      } else if (column > 0) valueEnd = linePosition + column;
-      break;
-    }
-    if (testDocumentBoundary(state7)) break;
-    if (!detectedIndent && contentIndent === -1 && isEol(first)) maxLeadingIndent = Math.max(maxLeadingIndent, column);
-    if (!detectedIndent && contentIndent === -1 && !isEol(first)) {
-      if (first === 9 && column < parentIndent) {
-        state7.position = linePosition + column;
-        throwError(state7, "tab characters must not be used in indentation");
-      }
-      if (column >= parentIndent && column < maxLeadingIndent) {
-        state7.position = linePosition + column;
-        throwError(state7, "bad indentation of a mapping entry");
-      }
-    }
-    if (contentIndent === -1 && first !== 0 && !isEol(first) && column < parentIndent) {
-      state7.lineIndent = column;
-      state7.position = linePosition + column;
-      break;
-    }
-    if (!detectedIndent && first !== 0 && !isEol(first) && contentIndent === -1) contentIndent = column;
-    const requiredIndent = contentIndent === -1 ? parentIndent + 1 : contentIndent;
-    if (first !== 0 && !isEol(first) && column < requiredIndent) {
-      state7.lineIndent = column;
-      state7.position = linePosition + column;
-      break;
-    }
-    skipUntilLineEnd(state7);
-    valueEnd = state7.position;
-    if (isEol(state7.input.charCodeAt(state7.position))) {
-      consumeLineBreak(state7);
-      valueEnd = state7.position;
-    }
-  }
-  checkPrintable(state7, valueStart, valueEnd);
-  addScalarEvent(state7, valueStart, valueEnd, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, style, chomping, contentIndent);
-  return true;
-}
-function canStartPlainScalar(state7, nodeContext) {
-  const ch = state7.input.charCodeAt(state7.position);
-  const inFlow = nodeContext === CONTEXT_FLOW_IN;
-  if (ch === 0 || isWsOrEol(ch) || ch === 35 || ch === 38 || ch === 42 || ch === 33 || ch === 124 || ch === 62 || ch === 39 || ch === 34 || ch === 37 || ch === 64 || ch === 96 || isFlowIndicator(ch)) return false;
-  if (ch === 63 || ch === 45) {
-    const following = state7.input.charCodeAt(state7.position + 1);
-    if (isWsOrEolOrEnd(following) || inFlow && isFlowIndicator(following)) return false;
-  }
-  return true;
-}
-function readPlainScalar(state7, nodeIndent, nodeContext, props) {
-  if (!canStartPlainScalar(state7, nodeContext)) return false;
-  const start = state7.position;
-  let end2 = state7.position;
-  let ch = state7.input.charCodeAt(state7.position);
-  const inFlow = nodeContext === CONTEXT_FLOW_IN;
-  let multiline = false;
-  while (ch !== 0) {
-    if (testDocumentBoundary(state7)) break;
-    if (ch === 58) {
-      const following = state7.input.charCodeAt(state7.position + 1);
-      if (isWsOrEolOrEnd(following) || inFlow && isFlowIndicator(following)) break;
-    } else if (ch === 35) {
-      if (isWsOrEol(state7.input.charCodeAt(state7.position - 1))) break;
-    } else if (inFlow && isFlowIndicator(ch)) break;
-    else if (isEol(ch)) {
-      const savedPosition = state7.position;
-      const savedLine = state7.line;
-      const savedLineStart = state7.lineStart;
-      const savedLineIndent = state7.lineIndent;
-      skipSeparationSpace(state7, false);
-      if (state7.lineIndent >= nodeIndent) {
-        multiline = true;
-        ch = state7.input.charCodeAt(state7.position);
-        continue;
-      }
-      state7.position = savedPosition;
-      state7.line = savedLine;
-      state7.lineStart = savedLineStart;
-      state7.lineIndent = savedLineIndent;
-      break;
-    }
-    if (!isWhiteSpace2(ch)) end2 = state7.position + 1;
-    ch = state7.input.charCodeAt(++state7.position);
-  }
-  if (end2 === start) return false;
-  checkPrintable(state7, start, end2);
-  addScalarEvent(state7, start, end2, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, SCALAR_STYLE.PLAIN, CHOMPING_MODE.CLIP, -1, !multiline);
-  return true;
-}
-function skipFlowSeparationSpace(state7, nodeIndent) {
-  const startLine = state7.line;
-  skipSeparationSpace(state7, true);
-  if (state7.line > startLine && state7.lineIndent < nodeIndent || state7.firstTabInLine !== -1 && state7.lineIndent < nodeIndent) throwError(state7, "deficient indentation");
-}
-function readFlowCollection(state7, nodeIndent, props) {
-  const ch = state7.input.charCodeAt(state7.position);
-  const isMapping = ch === 123;
-  const start = state7.position;
-  let readNext = true;
-  if (ch !== 91 && ch !== 123) return false;
-  const terminator = isMapping ? 125 : 93;
-  if (isMapping) addMappingEvent(state7, start, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, COLLECTION_STYLE.FLOW);
-  else addSequenceEvent(state7, start, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, COLLECTION_STYLE.FLOW);
-  state7.position++;
-  while (state7.input.charCodeAt(state7.position) !== 0) {
-    skipFlowSeparationSpace(state7, nodeIndent);
-    let ch2 = state7.input.charCodeAt(state7.position);
-    if (ch2 === terminator) {
-      state7.position++;
-      addPopEvent(state7);
-      return true;
-    } else if (!readNext) throwError(state7, "missed comma between flow collection entries");
-    else if (ch2 === 44) throwError(state7, "expected the node content, but found ','");
-    let isPair = false;
-    let isExplicitPair = false;
-    if (ch2 === 63 && isWsOrEol(state7.input.charCodeAt(state7.position + 1))) {
-      isPair = isExplicitPair = true;
-      state7.position += 1;
-      skipFlowSeparationSpace(state7, nodeIndent);
-    }
-    const entryLine = state7.line;
-    const entryStart = snapshotState(state7);
-    const keyWasRead = parseNode(state7, nodeIndent, CONTEXT_FLOW_IN, false, true);
-    skipFlowSeparationSpace(state7, nodeIndent);
-    ch2 = state7.input.charCodeAt(state7.position);
-    if ((isMapping || isExplicitPair || state7.line === entryLine) && ch2 === 58) {
-      isPair = true;
-      state7.position++;
-      skipFlowSeparationSpace(state7, nodeIndent);
-      if (!isMapping) {
-        insertFlowPairMappingEvent(state7, entryStart);
-        if (!keyWasRead) addEmptyScalarEvent(state7);
-      } else if (!keyWasRead) addEmptyScalarEvent(state7);
-      if (!parseNode(state7, nodeIndent, CONTEXT_FLOW_IN, false, true)) addEmptyScalarEvent(state7);
-      skipFlowSeparationSpace(state7, nodeIndent);
-      if (!isMapping) addPopEvent(state7);
-    } else if (isMapping && isPair) {
-      if (!keyWasRead) addEmptyScalarEvent(state7);
-      addEmptyScalarEvent(state7);
-    } else if (isMapping) addEmptyScalarEvent(state7);
-    else if (isPair) {
-      insertFlowPairMappingEvent(state7, entryStart);
-      if (!keyWasRead) addEmptyScalarEvent(state7);
-      addEmptyScalarEvent(state7);
-      addPopEvent(state7);
-    }
-    ch2 = state7.input.charCodeAt(state7.position);
-    if (ch2 === 44) {
-      readNext = true;
-      state7.position++;
-    } else readNext = false;
-  }
-  throwError(state7, "unexpected end of the stream within a flow collection");
-}
-function readBlockSequence(state7, nodeIndent, props) {
-  if (state7.firstTabInLine !== -1 || state7.input.charCodeAt(state7.position) !== 45 || !isWsOrEolOrEnd(state7.input.charCodeAt(state7.position + 1))) return false;
-  addSequenceEvent(state7, state7.position, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, COLLECTION_STYLE.BLOCK);
-  while (state7.input.charCodeAt(state7.position) === 45 && isWsOrEolOrEnd(state7.input.charCodeAt(state7.position + 1))) {
-    if (state7.firstTabInLine !== -1) {
-      state7.position = state7.firstTabInLine;
-      throwError(state7, "tab characters must not be used in indentation");
-    }
-    const entryLine = state7.line;
-    state7.position++;
-    const hadBreak = skipSeparationSpace(state7, true) > 0;
-    if (state7.firstTabInLine !== -1 && state7.input.charCodeAt(state7.position) === 45 && isWsOrEolOrEnd(state7.input.charCodeAt(state7.position + 1))) throwError(state7, "bad indentation of a sequence entry");
-    if (hadBreak && state7.lineIndent <= nodeIndent) addEmptyScalarEvent(state7);
-    else parseNode(state7, nodeIndent, CONTEXT_BLOCK_IN, false, true);
-    skipSeparationSpace(state7, true);
-    if (state7.lineIndent < nodeIndent || state7.position >= state7.length) break;
-    if (state7.lineIndent > nodeIndent) throwError(state7, "bad indentation of a sequence entry");
-    if (state7.line === entryLine && state7.input.charCodeAt(state7.position) === 45 && isWsOrEolOrEnd(state7.input.charCodeAt(state7.position + 1))) throwError(state7, "bad indentation of a sequence entry");
-  }
-  addPopEvent(state7);
-  return true;
-}
-function readBlockMapping(state7, nodeIndent, flowIndent, props) {
-  let atExplicitKey = false;
-  let detected = false;
-  let mappingOpened = false;
-  let pendingExplicitKey = false;
-  if (state7.firstTabInLine !== -1) return false;
-  let ch = state7.input.charCodeAt(state7.position);
-  while (ch !== 0) {
-    if (!atExplicitKey && state7.firstTabInLine !== -1) {
-      state7.position = state7.firstTabInLine;
-      throwError(state7, "tab characters must not be used in indentation");
-    }
-    const following = state7.input.charCodeAt(state7.position + 1);
-    const entryLine = state7.line;
-    if ((ch === 63 || ch === 58) && isWsOrEolOrEnd(following)) {
-      if (!mappingOpened) {
-        addMappingEvent(state7, state7.position, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, COLLECTION_STYLE.BLOCK);
-        mappingOpened = true;
-      }
-      if (ch === 63) {
-        if (atExplicitKey) addEmptyScalarEvent(state7);
-        detected = true;
-        atExplicitKey = true;
-      } else if (atExplicitKey) atExplicitKey = false;
-      else {
-        addEmptyScalarEvent(state7);
-        detected = true;
-        atExplicitKey = false;
-      }
-      state7.position += 1;
-      pendingExplicitKey = true;
-    } else {
-      if (atExplicitKey) {
-        addEmptyScalarEvent(state7);
-        atExplicitKey = false;
-      }
-      const beforeKey = snapshotState(state7);
-      if (!parseNode(state7, flowIndent, CONTEXT_FLOW_OUT, false, true)) break;
-      if (state7.line === entryLine) {
-        ch = state7.input.charCodeAt(state7.position);
-        while (isWhiteSpace2(ch)) ch = state7.input.charCodeAt(++state7.position);
-        if (ch === 58) {
-          ch = state7.input.charCodeAt(++state7.position);
-          if (!isWsOrEolOrEnd(ch)) throwError(state7, "a whitespace character is expected after the key-value separator within a block mapping");
-          if (!mappingOpened) {
-            state7.events.splice(beforeKey.eventsLength, 0, {
-              type: EVENT_ID.MAPPING,
-              start: beforeKey.position,
-              anchorStart: props.anchorStart,
-              anchorEnd: props.anchorEnd,
-              tagStart: props.tagStart,
-              tagEnd: props.tagEnd,
-              style: COLLECTION_STYLE.BLOCK
-            });
-            mappingOpened = true;
-          }
-          detected = true;
-          atExplicitKey = false;
-          pendingExplicitKey = false;
-        } else if (detected) throwError(state7, "expected ':' after a mapping key");
-        else {
-          if (props.anchorStart !== NO_RANGE$1 || props.tagStart !== NO_RANGE$1) {
-            restoreState(state7, beforeKey);
-            return false;
-          }
-          return true;
-        }
-      } else if (detected) throwError(state7, "can not read a block mapping entry; a multiline key may not be an implicit key");
-      else {
-        if (props.anchorStart !== NO_RANGE$1 || props.tagStart !== NO_RANGE$1) {
-          restoreState(state7, beforeKey);
-          return false;
-        }
-        return true;
-      }
-    }
-    if (parseNode(state7, nodeIndent, CONTEXT_BLOCK_OUT, true, pendingExplicitKey)) pendingExplicitKey = false;
-    if (!atExplicitKey) {
-      if (pendingExplicitKey) {
-        addEmptyScalarEvent(state7);
-        pendingExplicitKey = false;
-      }
-    }
-    skipSeparationSpace(state7, true);
-    ch = state7.input.charCodeAt(state7.position);
-    if ((state7.line === entryLine || state7.lineIndent > nodeIndent) && ch !== 0) throwError(state7, "bad indentation of a mapping entry");
-    else if (state7.lineIndent < nodeIndent) break;
-  }
-  if (!detected) return false;
-  if (atExplicitKey) addEmptyScalarEvent(state7);
-  if (mappingOpened) addPopEvent(state7);
-  return true;
-}
-function parseNode(state7, parentIndent, nodeContext, allowToSeek, allowCompact, allowPropertyMapping = true) {
-  if (state7.depth >= state7.maxDepth) throwError(state7, `nesting exceeded maxDepth (${state7.maxDepth})`);
-  state7.depth++;
-  let indentStatus = 1;
-  let atNewLine = false;
-  let hasContent = false;
-  let propertyStart = null;
-  const props = emptyProperties();
-  let allowBlockScalars = nodeContext === CONTEXT_BLOCK_OUT || nodeContext === CONTEXT_BLOCK_IN;
-  let allowBlockCollections = allowBlockScalars;
-  const allowBlockStyles = allowBlockScalars;
-  if (allowToSeek && skipSeparationSpace(state7, true)) {
-    atNewLine = true;
-    if (state7.lineIndent > parentIndent) indentStatus = 1;
-    else if (state7.lineIndent === parentIndent) indentStatus = 0;
-    else indentStatus = -1;
-  }
-  if (indentStatus === 1) while (true) {
-    const ch = state7.input.charCodeAt(state7.position);
-    const propertyState = snapshotState(state7);
-    if (atNewLine && indentStatus !== 1 && (ch === 33 || ch === 38)) break;
-    if (atNewLine && allowBlockStyles && (props.tagStart !== NO_RANGE$1 || props.anchorStart !== NO_RANGE$1) && (ch === 33 || ch === 38)) {
-      const fallbackState = snapshotState(state7);
-      const flowIndent = parentIndent + 1;
-      if (readBlockMapping(state7, state7.position - state7.lineStart, flowIndent, props) && state7.events[fallbackState.eventsLength]?.type === EVENT_ID.MAPPING) {
-        state7.depth--;
-        return true;
-      }
-      restoreState(state7, fallbackState);
-    }
-    if (atNewLine && (ch === 33 && props.tagStart !== NO_RANGE$1 || ch === 38 && props.anchorStart !== NO_RANGE$1)) break;
-    if (!readTagProperty(state7, props, nodeContext === CONTEXT_FLOW_IN) && !readAnchorProperty(state7, props)) break;
-    if (propertyStart === null) propertyStart = propertyState;
-    if (skipSeparationSpace(state7, true)) {
-      atNewLine = true;
-      allowBlockCollections = allowBlockStyles;
-      if (state7.lineIndent > parentIndent) indentStatus = 1;
-      else if (state7.lineIndent === parentIndent) indentStatus = 0;
-      else indentStatus = -1;
-    } else allowBlockCollections = false;
-  }
-  if (allowBlockCollections) allowBlockCollections = atNewLine || allowCompact;
-  if (indentStatus === 1 || nodeContext === CONTEXT_BLOCK_OUT) {
-    const flowIndent = nodeContext === CONTEXT_FLOW_IN || nodeContext === CONTEXT_FLOW_OUT ? parentIndent : parentIndent + 1;
-    const blockIndent = state7.position - state7.lineStart;
-    if (indentStatus === 1) {
-      if (allowBlockCollections && (readBlockSequence(state7, blockIndent, props) || readBlockMapping(state7, blockIndent, flowIndent, props)) || readFlowCollection(state7, flowIndent, props)) hasContent = true;
-      else {
-        const ch = state7.input.charCodeAt(state7.position);
-        if (propertyStart !== null && allowPropertyMapping && allowBlockStyles && !allowBlockCollections && ch !== 124 && ch !== 62) {
-          const fallbackState = snapshotState(state7);
-          const propertyIndent = propertyStart.position - propertyStart.lineStart;
-          restoreState(state7, propertyStart);
-          if (readBlockMapping(state7, propertyIndent, flowIndent, emptyProperties()) && state7.events[fallbackState.eventsLength]?.type === EVENT_ID.MAPPING) hasContent = true;
-          else restoreState(state7, fallbackState);
-        }
-        if (!hasContent && (allowBlockScalars && readBlockScalar(state7, flowIndent, props) || readSingleQuotedScalar(state7, flowIndent, props) || readDoubleQuotedScalar(state7, flowIndent, props) || readAlias(state7, props) || readPlainScalar(state7, flowIndent, nodeContext, props))) hasContent = true;
-      }
-    } else if (indentStatus === 0) hasContent = allowBlockCollections && readBlockSequence(state7, blockIndent, props);
-  }
-  allowBlockScalars = allowBlockScalars && !hasContent;
-  if (!hasContent && (props.anchorStart !== NO_RANGE$1 || props.tagStart !== NO_RANGE$1 || allowBlockScalars)) {
-    addScalarEvent(state7, NO_RANGE$1, NO_RANGE$1, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, SCALAR_STYLE.PLAIN);
-    hasContent = true;
-  }
-  state7.depth--;
-  return hasContent || props.anchorStart !== NO_RANGE$1 || props.tagStart !== NO_RANGE$1;
-}
-function readDirective(state7) {
-  if (state7.lineIndent > 0 || state7.input.charCodeAt(state7.position) !== 37) return false;
-  state7.position++;
-  const nameStart = state7.position;
-  while (state7.input.charCodeAt(state7.position) !== 0 && !isWsOrEol(state7.input.charCodeAt(state7.position))) state7.position++;
-  const name = state7.input.slice(nameStart, state7.position);
-  const args = [];
-  if (name.length === 0) throwError(state7, "directive name must not be less than one character in length");
-  while (state7.input.charCodeAt(state7.position) !== 0 && !isEol(state7.input.charCodeAt(state7.position))) {
-    while (isWhiteSpace2(state7.input.charCodeAt(state7.position))) state7.position++;
-    if (state7.input.charCodeAt(state7.position) === 35 || isEol(state7.input.charCodeAt(state7.position)) || state7.input.charCodeAt(state7.position) === 0) break;
-    const start = state7.position;
-    while (state7.input.charCodeAt(state7.position) !== 0 && !isWsOrEol(state7.input.charCodeAt(state7.position))) state7.position++;
-    args.push(state7.input.slice(start, state7.position));
-  }
-  if (isEol(state7.input.charCodeAt(state7.position))) consumeLineBreak(state7);
-  if (name === "YAML") {
-    if (state7.directives.some((directive) => directive.kind === "yaml")) throwError(state7, "duplication of %YAML directive");
-    if (args.length !== 1) throwError(state7, "YAML directive accepts exactly one argument");
-    const match4 = /^([0-9]+)\.([0-9]+)$/.exec(args[0]);
-    if (match4 === null) throwError(state7, "ill-formed argument of the YAML directive");
-    if (parseInt(match4[1], 10) !== 1) throwError(state7, "unacceptable YAML version of the document");
-    state7.directives.push({
-      kind: "yaml",
-      version: args[0]
-    });
-  } else if (name === "TAG") {
-    if (args.length !== 2) throwError(state7, "TAG directive accepts exactly two arguments");
-    const [handle, prefix3] = args;
-    if (!PATTERN_TAG_HANDLE.test(handle)) throwError(state7, "ill-formed tag handle (first argument) of the TAG directive");
-    if (HAS_OWN.call(state7.tagHandlers, handle)) throwError(state7, `there is a previously declared suffix for "${handle}" tag handle`);
-    if (!PATTERN_TAG_PREFIX.test(prefix3)) throwError(state7, "ill-formed tag prefix (second argument) of the TAG directive");
-    state7.tagHandlers[handle] = prefix3;
-    state7.directives.push({
-      kind: "tag",
-      handle,
-      prefix: prefix3
-    });
-  }
-  return true;
-}
-function readDocument(state7) {
-  state7.directives = [];
-  state7.tagHandlers = /* @__PURE__ */ Object.create(null);
-  let hasDirectives = false;
-  skipSeparationSpace(state7, true);
-  while (readDirective(state7)) {
-    hasDirectives = true;
-    skipSeparationSpace(state7, true);
-  }
-  let explicitStart = false;
-  let explicitEnd = false;
-  let allowCompact = true;
-  if (state7.lineIndent === 0 && state7.input.charCodeAt(state7.position) === 45 && state7.input.charCodeAt(state7.position + 1) === 45 && state7.input.charCodeAt(state7.position + 2) === 45 && isWsOrEolOrEnd(state7.input.charCodeAt(state7.position + 3))) {
-    explicitStart = true;
-    const markerLine = state7.line;
-    state7.position += 3;
-    skipSeparationSpace(state7, true);
-    allowCompact = state7.line > markerLine;
-  } else if (hasDirectives) throwError(state7, "directives end mark is expected");
-  const documentEventIndex = state7.events.length;
-  if (!explicitStart && state7.position === state7.lineStart && state7.input.charCodeAt(state7.position) === 46 && testDocumentSeparator(state7)) {
-    state7.position += 3;
-    skipSeparationSpace(state7, true);
-    return;
-  }
-  addDocumentEvent(state7, explicitStart, false);
-  if (!parseNode(state7, state7.lineIndent - 1, CONTEXT_BLOCK_OUT, false, allowCompact, allowCompact)) addEmptyScalarEvent(state7);
-  skipSeparationSpace(state7, true);
-  if (state7.position === state7.lineStart && testDocumentSeparator(state7)) {
-    explicitEnd = state7.input.charCodeAt(state7.position) === 46;
-    if (explicitEnd) {
-      const markerLine = state7.line;
-      state7.position += 3;
-      skipSeparationSpace(state7, true);
-      if (state7.line === markerLine && state7.position < state7.length) throwError(state7, "end of the stream or a document separator is expected");
-    }
-  }
-  const documentEvent = state7.events[documentEventIndex];
-  if (documentEvent?.type === EVENT_ID.DOCUMENT) documentEvent.explicitEnd = explicitEnd;
-  addPopEvent(state7);
-  if (!explicitEnd && state7.position < state7.length && !testDocumentBoundary(state7)) throwError(state7, "end of the stream or a document separator is expected");
-}
-function parseEvents(input, options) {
-  const length = input.length;
-  const state7 = {
-    ...DEFAULT_PARSER_OPTIONS,
-    ...options,
-    input: `${input}\0`,
-    length,
-    position: 0,
-    line: 0,
-    lineStart: 0,
-    lineIndent: 0,
-    firstTabInLine: -1,
-    depth: 0,
-    directives: [],
-    tagHandlers: /* @__PURE__ */ Object.create(null),
-    events: []
-  };
-  const nullpos = input.indexOf("\0");
-  if (nullpos !== -1) YAMLException.throwAt(input, nullpos, "null byte is not allowed in input", state7.filename);
-  while (state7.position < state7.length) {
-    skipByteOrderMark(state7);
-    skipSeparationSpace(state7, true);
-    if (state7.position >= state7.length) break;
-    const documentStart = state7.position;
-    readDocument(state7);
-    if (state7.position === documentStart)
-      throwError(state7, "can not read a document");
-  }
-  return state7.events;
-}
-var DEFAULT_LOAD_OPTIONS = {
-  ...DEFAULT_PARSER_OPTIONS,
-  ...DEFAULT_CONSTRUCTOR_OPTIONS
-};
-function loadDocuments(input, options = {}) {
-  const opts = {
-    ...DEFAULT_LOAD_OPTIONS,
-    ...options
-  };
-  const source = String(input);
-  const PARSER_OPT_KEYS = Object.keys(DEFAULT_PARSER_OPTIONS);
-  const CONSTRUCTOR_OPT_KEYS = Object.keys(DEFAULT_CONSTRUCTOR_OPTIONS);
-  return constructFromEvents(parseEvents(source, pick(opts, PARSER_OPT_KEYS)), {
-    ...pick(opts, CONSTRUCTOR_OPT_KEYS),
-    source
-  });
-}
-function load(input, options) {
-  const documents = loadDocuments(input, options);
-  if (documents.length === 0) throw new YAMLException("expected a document, but the input is empty");
-  if (documents.length === 1) return documents[0];
-  throw new YAMLException("expected a single document in the stream, but found more");
-}
-function hasBit(mask, bit) {
-  return (mask & 1 << bit) !== 0;
-}
-var DEFAULT_SCALAR_STYLE_RULES = {
-  applyQuoteFlowKeysOption,
-  doubleQuoteForInvisibles,
-  doubleQuoteWhitespaceOnly,
-  applyForceQuotesOption,
-  tryLongOrMultilineAsBlock,
-  quoteInvalidPlain,
-  fallbackToDoubleQuoted
-};
-function _preferredQuotedStyle(layout) {
-  if (layout.presenterOptions.quoteStyle === "single" && hasBit(layout.allowedStylesMask, SCALAR_STYLE.SINGLE_QUOTED)) return SCALAR_STYLE.SINGLE_QUOTED;
-  return SCALAR_STYLE.DOUBLE_QUOTED;
-}
-function applyQuoteFlowKeysOption(layout) {
-  if (!layout.presenterOptions.quoteFlowKeys) return;
-  if (!layout.isKey || !layout.flowOnly || layout.style !== SCALAR_STYLE.PLAIN) return;
-  layout.style = SCALAR_STYLE.DOUBLE_QUOTED;
-}
-function doubleQuoteForInvisibles(layout) {
-  if (layout.style === SCALAR_STYLE.PLAIN && /[\t\x7F-\xA0\u2028\u2029\uFEFF\uFFFE\uFFFF]/.test(layout.node.value)) layout.style = SCALAR_STYLE.DOUBLE_QUOTED;
-}
-function doubleQuoteWhitespaceOnly(layout) {
-  if (layout.style === SCALAR_STYLE.PLAIN && /^\s+$/.test(layout.node.value)) layout.style = SCALAR_STYLE.DOUBLE_QUOTED;
-}
-function applyForceQuotesOption(layout) {
-  if (!layout.presenterOptions.forceQuotes) return;
-  if (layout.isKey || layout.style !== SCALAR_STYLE.PLAIN) return;
-  if (layout.node.tag !== layout.presenterOptions.schema.defaultScalarTag.tagName) return;
-  layout.style = layout.node.value.includes("\n") ? SCALAR_STYLE.DOUBLE_QUOTED : _preferredQuotedStyle(layout);
-}
-function tryLongOrMultilineAsBlock(layout) {
-  if (layout.style !== SCALAR_STYLE.PLAIN || layout.isKey) return;
-  const value = layout.node.value;
-  const multiline = value.indexOf("\n") !== -1;
-  if (!hasBit(layout.allowedStylesMask, SCALAR_STYLE.LITERAL_BLOCK)) {
-    if (multiline) layout.style = SCALAR_STYLE.DOUBLE_QUOTED;
-    return;
-  }
-  const w5 = layout.presenterOptions.lineWidth;
-  if (w5 === -1) {
-    if (multiline) layout.style = SCALAR_STYLE.LITERAL_BLOCK;
-    return;
-  }
-  const availableWidth = Math.max(Math.min(w5, 40), w5 - layout.shiftOfContent);
-  let position = 0;
-  let shouldFold = false;
-  while (position <= value.length) {
-    let lineEnd = value.length;
-    const nextLineBreak = value.indexOf("\n", position);
-    if (nextLineBreak !== -1) lineEnd = nextLineBreak;
-    const line = value.slice(position, lineEnd);
-    if (line.length > availableWidth && line[0] !== " " && / [^ \t]/.test(line)) shouldFold = true;
-    if (nextLineBreak === -1) break;
-    position = nextLineBreak + 1;
-  }
-  if (shouldFold) layout.style = SCALAR_STYLE.FOLDED_BLOCK;
-  else if (multiline) layout.style = SCALAR_STYLE.LITERAL_BLOCK;
-}
-function quoteInvalidPlain(layout) {
-  if (layout.style === SCALAR_STYLE.PLAIN && !hasBit(layout.allowedStylesMask, SCALAR_STYLE.PLAIN)) layout.style = _preferredQuotedStyle(layout);
-}
-function fallbackToDoubleQuoted(layout) {
-  if (!hasBit(layout.allowedStylesMask, layout.style)) layout.style = SCALAR_STYLE.DOUBLE_QUOTED;
-}
-var SRC_C_PRINTABLE = "[\\x09\\x0A\\x0D\\x20-\\x7E\\x85\\xA0-\\uD7FF\\uE000-\\uFFFD\\u{10000}-\\u{10FFFF}]";
-var SRC_B_CHAR = "[\\n\\r]";
-var SRC_C_BYTE_ORDER_MARK = "\\uFEFF";
-var SRC_S_WHITE = "[ \\t]";
-var SRC_NB_CHAR = `(?:(?!(?:${SRC_B_CHAR}|${SRC_C_BYTE_ORDER_MARK}))${SRC_C_PRINTABLE})`;
-var SRC_NS_CHAR = `(?:(?!${SRC_S_WHITE})${SRC_NB_CHAR})`;
-var SRC_NB_JSON = "[\\x09\\x20-\\uD7FF\\uE000-\\uFFFF\\u{10000}-\\u{10FFFF}]";
-var SRC_C_INDICATOR = "[-?:,\\[\\]{}#&*!|>'\"%@`]";
-var SRC_C_FLOW_INDICATOR = "[,\\[\\]{}]";
-var SRC_NS_PLAIN_SAFE_FLOW_OUT = SRC_NS_CHAR;
-var SRC_NS_PLAIN_SAFE_FLOW_IN = `(?:(?!${SRC_C_FLOW_INDICATOR})${SRC_NS_CHAR})`;
-var SRC_NS_PLAIN_FIRST_FLOW_OUT = `(?:(?:(?!${SRC_C_INDICATOR})${SRC_NS_CHAR})|[?:-](?=${SRC_NS_PLAIN_SAFE_FLOW_OUT}))`;
-var SRC_NS_PLAIN_FIRST_FLOW_IN = `(?:(?:(?!${SRC_C_INDICATOR})${SRC_NS_CHAR})|[?:-](?=${SRC_NS_PLAIN_SAFE_FLOW_IN}))`;
-var SRC_NS_PLAIN_CHAR_FLOW_OUT = `(?:(?:(?![:#])${SRC_NS_PLAIN_SAFE_FLOW_OUT})|:(?=${SRC_NS_PLAIN_SAFE_FLOW_OUT}))#*`;
-var SRC_NS_PLAIN_CHAR_FLOW_IN = `(?:(?:(?![:#])${SRC_NS_PLAIN_SAFE_FLOW_IN})|:(?=${SRC_NS_PLAIN_SAFE_FLOW_IN}))#*`;
-var SRC_NB_NS_PLAIN_IN_LINE_FLOW_OUT = `(?:${SRC_S_WHITE}*${SRC_NS_PLAIN_CHAR_FLOW_OUT})*`;
-var SRC_NB_NS_PLAIN_IN_LINE_FLOW_IN = `(?:${SRC_S_WHITE}*${SRC_NS_PLAIN_CHAR_FLOW_IN})*`;
-var SRC_NS_PLAIN_ONE_LINE_FLOW_OUT = `${SRC_NS_PLAIN_FIRST_FLOW_OUT}#*${SRC_NB_NS_PLAIN_IN_LINE_FLOW_OUT}`;
-var SRC_NS_PLAIN_ONE_LINE_FLOW_IN = `${SRC_NS_PLAIN_FIRST_FLOW_IN}#*${SRC_NB_NS_PLAIN_IN_LINE_FLOW_IN}`;
-var SRC_NS_PLAIN_ONE_LINE_BLOCK_KEY = SRC_NS_PLAIN_ONE_LINE_FLOW_OUT;
-var SRC_NS_PLAIN_ONE_LINE_FLOW_KEY = SRC_NS_PLAIN_ONE_LINE_FLOW_IN;
-var SRC_S_NS_PLAIN_NEXT_LINE_FLOW_OUT = `\\n+${SRC_NS_PLAIN_CHAR_FLOW_OUT}${SRC_NB_NS_PLAIN_IN_LINE_FLOW_OUT}`;
-var SRC_S_NS_PLAIN_NEXT_LINE_FLOW_IN = `\\n+${SRC_NS_PLAIN_CHAR_FLOW_IN}${SRC_NB_NS_PLAIN_IN_LINE_FLOW_IN}`;
-var SRC_NS_PLAIN_MULTI_LINE_FLOW_OUT = `${SRC_NS_PLAIN_ONE_LINE_FLOW_OUT}(?:${SRC_S_NS_PLAIN_NEXT_LINE_FLOW_OUT})*`;
-var SRC_NS_PLAIN_MULTI_LINE_FLOW_IN = `${SRC_NS_PLAIN_ONE_LINE_FLOW_IN}(?:${SRC_S_NS_PLAIN_NEXT_LINE_FLOW_IN})*`;
-var NS_PLAIN_FLOW_OUT = new RegExp(`^(?:${SRC_NS_PLAIN_MULTI_LINE_FLOW_OUT})$`, "u");
-var NS_PLAIN_FLOW_IN = new RegExp(`^(?:${SRC_NS_PLAIN_MULTI_LINE_FLOW_IN})$`, "u");
-var NS_PLAIN_BLOCK_KEY = new RegExp(`^(?:${SRC_NS_PLAIN_ONE_LINE_BLOCK_KEY})$`, "u");
-var NS_PLAIN_FLOW_KEY = new RegExp(`^(?:${SRC_NS_PLAIN_ONE_LINE_FLOW_KEY})$`, "u");
-var NB_SINGLE_ONE_LINE = new RegExp(`^(?:${SRC_NB_JSON})*$`, "u");
-var NB_SINGLE_MULTI_LINE = new RegExp(`^(?:${SRC_NB_JSON}|\\n)*$`, "u");
-var BLOCK_SCALAR_CONTENT = new RegExp(`^(?:${SRC_NB_CHAR}|\\n)*$`, "u");
-var DEFAULT_PRESENTER_OPTIONS = {
-  indent: 2,
-  seqNoIndent: false,
-  seqInlineFirst: true,
-  lineWidth: 80,
-  flowBracketPadding: false,
-  flowSkipCommaSpace: false,
-  flowSkipColonSpace: false,
-  quoteFlowKeys: false,
-  quoteStyle: "single",
-  forceQuotes: false,
-  scalarStyleRules: Object.keys(DEFAULT_SCALAR_STYLE_RULES).map((name) => Reflect.get(DEFAULT_SCALAR_STYLE_RULES, name)),
-  tagBeforeAnchor: false
-};
-var DEFAULT_DUMP_OPTIONS = {
-  ...DEFAULT_PRESENTER_OPTIONS,
-  schema: DUMP_SCHEMA,
-  skipInvalid: false,
-  noRefs: false,
-  flowLevel: -1,
-  sortKeys: false,
-  transform: () => {
-  }
-};
-var EVENT_DOCUMENT = EVENT_ID.DOCUMENT;
-var EVENT_SEQUENCE = EVENT_ID.SEQUENCE;
-var EVENT_MAPPING = EVENT_ID.MAPPING;
-var EVENT_SCALAR = EVENT_ID.SCALAR;
-var EVENT_ALIAS = EVENT_ID.ALIAS;
-var EVENT_POP = EVENT_ID.POP;
-var SCALAR_STYLE_PLAIN = SCALAR_STYLE.PLAIN;
-var SCALAR_STYLE_SINGLE_QUOTED = SCALAR_STYLE.SINGLE_QUOTED;
-var SCALAR_STYLE_DOUBLE_QUOTED = SCALAR_STYLE.DOUBLE_QUOTED;
-var SCALAR_STYLE_LITERAL_BLOCK = SCALAR_STYLE.LITERAL_BLOCK;
-var SCALAR_STYLE_FOLDED_BLOCK = SCALAR_STYLE.FOLDED_BLOCK;
-var COLLECTION_STYLE_BLOCK = COLLECTION_STYLE.BLOCK;
-var COLLECTION_STYLE_FLOW = COLLECTION_STYLE.FLOW;
-var CHOMPING_CLIP = CHOMPING_MODE.CLIP;
-var CHOMPING_STRIP = CHOMPING_MODE.STRIP;
-var CHOMPING_KEEP = CHOMPING_MODE.KEEP;
-
 // src/utils/shared.ts
 var CDK_EXPRESS_PIPELINE_JSON_FILE = "cdk-express-pipeline.json";
 var sanitize = (value) => value.replace(/[^a-zA-Z0-9_*]/g, "-");
@@ -422217,23 +422286,8 @@ function parseDisplayTimezones(raw) {
 async function generate(prContext) {
   const cloudAssemblyDirectory = getInput("cloud-assembly-directory", { required: false }) || "cdk.out";
   const stackSelectors = getInput("stack-selectors", { required: false }) || "**";
-  const diffRulesProp = getInput("diff-rules", { required: false }) || "[]";
-  const diffRulesParsed = load(diffRulesProp);
-  if (!Array.isArray(diffRulesParsed)) {
-    throw new Error('The "diff-rules" input must be a YAML array.');
-  }
+  const diffRules = parseDiffRules(getInput("diff-rules", { required: false }) || "[]");
   const displayTimezones = parseDisplayTimezones(getInput("display-timezones", { required: false }));
-  const diffRules = [];
-  for (const rule of diffRulesParsed) {
-    if (typeof rule !== "object" || !rule.name || !rule.type || !rule.path) {
-      throw new Error('Each item in "diff-rules" must have "name", "type" and "path" properties.');
-    }
-    diffRules.push({
-      name: rule.name,
-      type: rule.type,
-      path: rule.path
-    });
-  }
   const { owner, repo, pullNumber, gitHash, githubToken } = prContext;
   const jobName = getInput("job-name", { required: false }) || context2.job;
   await setGeneratingPrDescription(owner, repo, pullNumber, githubToken, gitHash, displayTimezones);

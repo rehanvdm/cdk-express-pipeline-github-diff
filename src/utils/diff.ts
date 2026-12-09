@@ -2,6 +2,7 @@ import { ResourceDifference, type TemplateDiff } from '@aws-cdk/cloudformation-d
 import * as fs from 'node:fs';
 import { CdkExpressPipelineAssembly } from 'cdk-express-pipeline';
 import { minimatch } from 'minimatch';
+import * as jsYaml from 'js-yaml';
 
 export type DiffResult = {
   stacks: Record<string, StackDiff>;
@@ -48,6 +49,14 @@ export type DiffLineOutput = DiffLine & {
   resourceSign: DiffSign;
   show: boolean;
 };
+type ResourceDiffLineOutput = Extract<DiffLineOutput, { type: 'Resource' }>;
+
+export const DIFF_RULE_TYPES = [
+  'HIDE_RESOURCE',
+  'HIDE_PROPERTIES',
+  'HIDE_RESOURCE_IF_EMPTY',
+  'HIDE_LOGICAL_ID_CHANGE'
+] as const;
 
 /**
  * Hides CDK diff lines that are output on the PR Description based on rules
@@ -61,8 +70,10 @@ export type DiffRule = {
    * HIDE_RESOURCE_IF_EMPTY: Does not hide any properties itself. After all other rules have run, if
    *   the matched resource has no visible children remaining, hides the resource header too. Combine
    *   with HIDE_PROPERTIES rules to suppress both properties and the now-empty resource header.
+   * HIDE_LOGICAL_ID_CHANGE: Hides an added (+) and a removed (-) resource that match the path only when they have the
+   *   same type and construct path, so the same construct got a new logical ID. A lone add or remove stays visible.
    */
-  type: 'HIDE_RESOURCE' | 'HIDE_PROPERTIES' | 'HIDE_RESOURCE_IF_EMPTY';
+  type: (typeof DIFF_RULE_TYPES)[number];
 
   /**
    * A glob pattern to match on the path: "ResourceName.ResourceId.Property.NestedProperty.NestedProperty...."
@@ -70,6 +81,31 @@ export type DiffRule = {
    */
   path: string;
 };
+
+export function parseDiffRules(input: string) {
+  const parsed = jsYaml.load(input);
+  if (!Array.isArray(parsed)) {
+    throw new Error('The "diff-rules" input must be a YAML array.');
+  }
+
+  const diffRules: DiffRule[] = [];
+  for (const rule of parsed) {
+    if (typeof rule !== 'object' || !rule.name || !rule.type || !rule.path) {
+      throw new Error('Each item in "diff-rules" must have "name", "type" and "path" properties.');
+    }
+    if (!DIFF_RULE_TYPES.includes(rule.type)) {
+      throw new Error(
+        `The "diff-rules" item "${rule.name}" has an unknown type "${rule.type}". Use one of: ${DIFF_RULE_TYPES.join(', ')}.`
+      );
+    }
+    diffRules.push({
+      name: rule.name,
+      type: rule.type,
+      path: rule.path
+    });
+  }
+  return diffRules;
+}
 
 export function generateDiffs(
   templateDiffs: { [name: string]: TemplateDiff },
@@ -329,45 +365,56 @@ export function extractStackDiffOutput(
     let show = true;
     for (const rule of diffRules) {
       if (minimatch(pathString, rule.path)) {
-        if (rule.type === 'HIDE_RESOURCE') {
-          if (diffLine.type === 'Resource') {
-            if (diffLine.sign === '~') {
-              show = false;
-              resourceRulesApplied.push({ rule, resourceName: diffLine.id ?? diffLine.logicalId });
-            }
-          } else {
-            show = false;
-
-            // Also apply to ALL the lines of the resource that we already have
-            // (?not needed => and create a new rule to exclude new properties for this resource
-            const indexLastResource = diffLinesOutput.findLastIndex((l) => l.type === 'Resource');
-            if (indexLastResource === -1) {
-              continue;
-            }
-
-            const resourcePath = diffLinesOutput![indexLastResource].path.split('.').slice(0, 2).join('.');
-            let resourcePropertyIndex: number;
-            do {
-              resourcePropertyIndex = diffLinesOutput.findIndex((l) => l.path.startsWith(resourcePath) && l.show);
-              if (resourcePropertyIndex !== -1) {
-                const hiddenLine = diffLinesOutput[resourcePropertyIndex];
-                hiddenLine.show = false;
-                if (hiddenLine.type === 'Resource') {
-                  const hiddenResource = hiddenLine as ResourceDiffLine;
-                  resourceRulesApplied.push({ rule, resourceName: hiddenResource.id ?? hiddenResource.logicalId });
-                }
+        switch (rule.type) {
+          case 'HIDE_RESOURCE':
+            if (diffLine.type === 'Resource') {
+              if (diffLine.sign === '~') {
+                show = false;
+                resourceRulesApplied.push({ rule, resourceName: diffLine.id ?? diffLine.logicalId });
               }
-            } while (resourcePropertyIndex !== -1);
-          }
-        } else if (rule.type === 'HIDE_PROPERTIES') {
-          if (diffLine.type !== 'Resource') {
-            const indexLastResource = diffLinesOutput.findLastIndex((l) => l.type === 'Resource');
-            if (indexLastResource === -1 || diffLinesOutput![indexLastResource].resourceSign !== '~') {
-              continue;
+            } else {
+              show = false;
+
+              // Also apply to ALL the lines of the resource that we already have
+              // (?not needed => and create a new rule to exclude new properties for this resource
+              const indexLastResource = diffLinesOutput.findLastIndex((l) => l.type === 'Resource');
+              if (indexLastResource === -1) {
+                continue;
+              }
+
+              const resourcePath = diffLinesOutput![indexLastResource].path.split('.').slice(0, 2).join('.');
+              let resourcePropertyIndex: number;
+              do {
+                resourcePropertyIndex = diffLinesOutput.findIndex(
+                  (l) => (l.path === resourcePath || l.path.startsWith(`${resourcePath}.`)) && l.show
+                );
+                if (resourcePropertyIndex !== -1) {
+                  const hiddenLine = diffLinesOutput[resourcePropertyIndex];
+                  hiddenLine.show = false;
+                  if (hiddenLine.type === 'Resource') {
+                    const hiddenResource = hiddenLine as ResourceDiffLine;
+                    resourceRulesApplied.push({ rule, resourceName: hiddenResource.id ?? hiddenResource.logicalId });
+                  }
+                }
+              } while (resourcePropertyIndex !== -1);
             }
-            (diffLinesOutput![indexLastResource] as ResourceDiffLine).diffRulesApplied!.push(rule);
-            show = false;
-          }
+            break;
+          case 'HIDE_PROPERTIES':
+            if (diffLine.type !== 'Resource') {
+              const indexLastResource = diffLinesOutput.findLastIndex((l) => l.type === 'Resource');
+              if (indexLastResource === -1 || diffLinesOutput![indexLastResource].resourceSign !== '~') {
+                continue;
+              }
+              (diffLinesOutput![indexLastResource] as ResourceDiffLine).diffRulesApplied!.push(rule);
+              show = false;
+            }
+            break;
+          case 'HIDE_RESOURCE_IF_EMPTY':
+          case 'HIDE_LOGICAL_ID_CHANGE':
+            // Runs after all lines are parsed, see below
+            break;
+          default:
+            unhandled(rule.type);
         }
       }
     }
@@ -419,39 +466,9 @@ export function extractStackDiffOutput(
     }
   }
 
-  // After all other rules and the empty-property cleanup, evaluate HIDE_RESOURCE_IF_EMPTY rules.
-  // For each visible (~) resource whose path matches a HIDE_RESOURCE_IF_EMPTY rule, check whether
-  // all child lines are already hidden (by other rules or the empty-property pass). If so, hide the
-  // resource header too.
-  const hideIfEmptyRules = diffRules.filter((r) => r.type === 'HIDE_RESOURCE_IF_EMPTY');
-  if (hideIfEmptyRules.length > 0) {
-    for (let i = 0; i < diffLinesOutput.length; i++) {
-      const line = diffLinesOutput[i];
-      if (line.type !== 'Resource' || !line.show || line.resourceSign !== '~') continue;
+  hideLogicalIdChanges(diffLinesOutput, diffRules, resourceRulesApplied);
 
-      // line.path stores the raw CDK path (e.g. "AWS::Lambda::Function.SESCleanup/Lambda").
-      // minimatch's * does not match /, so we must replace / with _ before matching — consistent
-      // with how HIDE_PROPERTIES matches via pathString.
-      const matchedRules = hideIfEmptyRules.filter((r) => minimatch(line.path.replaceAll('/', '_'), r.path));
-      if (matchedRules.length === 0) continue;
-
-      let hasVisibleChildren = false;
-      for (let j = i + 1; j < diffLinesOutput.length; j++) {
-        if (diffLinesOutput[j].type === 'Resource') break;
-        if (diffLinesOutput[j].show) {
-          hasVisibleChildren = true;
-          break;
-        }
-      }
-
-      if (!hasVisibleChildren) {
-        diffLinesOutput[i].show = false;
-        const resourceLine = line as ResourceDiffLine;
-        const resourceName = resourceLine.id ?? resourceLine.logicalId;
-        resourceRulesApplied.push(...matchedRules.map((r) => ({ rule: r, resourceName })));
-      }
-    }
-  }
+  hideEmptyResources(diffLinesOutput, diffRules, resourceRulesApplied);
 
   const markdown = [];
   if (resourceRulesApplied.length) {
@@ -478,6 +495,72 @@ export function extractStackDiffOutput(
   return { markdown: markdown.join('\n'), diffLines: diffLinesOutput };
 }
 
+function hideEmptyResources(
+  diffLines: DiffLineOutput[],
+  diffRules: DiffRule[],
+  resourceRulesApplied: { rule: DiffRule; resourceName: string }[]
+) {
+  const rules = diffRules.filter((rule) => rule.type === 'HIDE_RESOURCE_IF_EMPTY');
+  for (let i = 0; i < diffLines.length; i++) {
+    const line = diffLines[i];
+    if (line.type !== 'Resource' || !line.show || line.resourceSign !== '~') continue;
+
+    // minimatch's * does not match /, so match on the same _ path that the other rules use
+    const matchedRules = rules.filter((rule) => minimatch(line.path.replaceAll('/', '_'), rule.path));
+    if (matchedRules.length === 0) continue;
+
+    let hasVisibleChildren = false;
+    for (let j = i + 1; j < diffLines.length; j++) {
+      if (diffLines[j].type === 'Resource') break;
+      if (diffLines[j].show) {
+        hasVisibleChildren = true;
+        break;
+      }
+    }
+
+    if (!hasVisibleChildren) {
+      line.show = false;
+      const resourceName = line.id ?? line.logicalId;
+      resourceRulesApplied.push(...matchedRules.map((rule) => ({ rule, resourceName })));
+    }
+  }
+}
+
+function hideLogicalIdChanges(
+  diffLines: DiffLineOutput[],
+  diffRules: DiffRule[],
+  resourceRulesApplied: { rule: DiffRule; resourceName: string }[]
+) {
+  const rules = diffRules.filter((rule) => rule.type === 'HIDE_LOGICAL_ID_CHANGE');
+  for (const rule of rules) {
+    const matchingLines = diffLines.filter(
+      (line): line is ResourceDiffLineOutput =>
+        line.type === 'Resource' &&
+        line.show &&
+        line.id !== undefined &&
+        minimatch(line.path.replaceAll('/', '_'), rule.path)
+    );
+    const removedLines = matchingLines.filter((line) => line.sign === '-');
+    const addedLines = matchingLines.filter((line) => line.sign === '+');
+    for (const addedLine of addedLines) {
+      const removedLine = removedLines.find(
+        (line) => line.show && line.name === addedLine.name && line.id === addedLine.id
+      );
+      if (!removedLine) {
+        continue;
+      }
+      addedLine.show = false;
+      removedLine.show = false;
+      resourceRulesApplied.push(
+        { rule, resourceName: addedLine.id ?? addedLine.logicalId },
+        { rule, resourceName: removedLine.id ?? removedLine.logicalId }
+      );
+    }
+  }
+}
+
+const REMOVED_LINE_WITH_PATH_PARTS = 5;
+
 function parseDiffLine(line: string, nextLine: string): DiffLine {
   if (line[0] === '[') {
     const splits = line.split(' ');
@@ -489,7 +572,9 @@ function parseDiffLine(line: string, nextLine: string): DiffLine {
       sign: line[1] as DiffSign
     };
 
-    if (resourceLine.sign === '+' || resourceLine.sign === '~') {
+    // A removed line has a construct path only if the old template had one: "[-] Type Path LogicalId orphan"
+    const hasConstructPath = resourceLine.sign !== '-' || splits.length >= REMOVED_LINE_WITH_PATH_PARTS;
+    if (hasConstructPath) {
       resourceLine.id = splits[2];
       resourceLine.logicalId = splits[3];
     } else {
@@ -549,4 +634,8 @@ function ignoreResource(change: ResourceDifference): boolean {
       return true;
   }
   return false;
+}
+
+function unhandled(value: never): never {
+  throw new Error(`Unhandled case: ${JSON.stringify(value)}`);
 }
