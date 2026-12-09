@@ -66,13 +66,16 @@ The generate mode analyzes your CDK Express Pipeline assembly and creates detail
 
   Properties:
   - `name`: The name of the rule shown next to the hidden resource/properties in the diff.
-  - `type`: The type of rule. Options are:
+  - `type`: The type of rule. An unknown type fails the action. Options are:
     - `HIDE_RESOURCE`: Hides the entire resource diff if any property changes match the path
     - `HIDE_PROPERTIES`: Hides only the property changes that match the path, but shows the resource and other property
       changes
     - `HIDE_RESOURCE_IF_EMPTY`: Does not hide any properties itself. After all other rules have run, if the matched
       resource has no visible children remaining, hides the resource header too. Combine with `HIDE_PROPERTIES` rules to
       suppress both the properties and the now-empty resource header.
+    - `HIDE_LOGICAL_ID_CHANGE`: Hides an added (`[+]`) and a removed (`[-]`) resource that match the path only when they
+      have the same type and construct path, so the same construct got a new logical ID. A lone add or remove stays
+      visible. For example `AWS::Lambda::Version.*`.
   - `path`: A glob pattern to match on the path with format:
     `ResourceName.ResourceId.Property.NestedProperty.NestedProperty....` If a ResourceId has / in its name, it will be
     replaced with \_ to avoid issues with glob matching
@@ -464,6 +467,38 @@ Compare this to the output if we didn't have `HIDE_RESOURCE_IF_EMPTY`:
 !       └─ [~] TopicName (requires replacement)
 !           ├─ [-] Topic R
 !           └─ [+] Topic R should not change
+```
+
+</details>
+
+#### HIDE LAMBDA VERSIONS THAT ONLY GET A NEW LOGICAL ID
+
+`fn.currentVersion` gets a new logical ID when the function changes. Every Lambda with an alias then adds an `[+]` and
+an `[-] ... orphan` line to the diff. `HIDE_LOGICAL_ID_CHANGE` hides the pair when both lines have the same type and
+construct path. A lone `[+]` (a new function) or a lone `[-]` (a deleted function) stays visible. The `[-]` line must
+show the construct path to be paired.
+
+```yaml
+diff-rules: |
+  - name: hide-lambda-version-changes
+    type: HIDE_LOGICAL_ID_CHANGE
+    path: AWS::Lambda::Version.*
+```
+
+<details>
+<summary> Output Before & After </summary>
+
+Output Before:
+
+```diff
+-      [-] AWS::Lambda::Version MyFunction/CurrentVersion MyFunctionCurrentVersion1111aaaa orphan
++      [+] AWS::Lambda::Version MyFunction/CurrentVersion MyFunctionCurrentVersion2222bbbb
+```
+
+Output After:
+
+```diff
+!      {Applied Resource Diff Rules: hide-lambda-version-changes(2)[MyFunction/CurrentVersion]}
 ```
 
 </details>

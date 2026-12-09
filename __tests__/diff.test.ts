@@ -6,6 +6,7 @@ import {
   generateDiffs,
   generateMarkdown,
   getSavedDiffs,
+  parseDiffRules,
   saveDiffs
 } from '../src/utils/diff';
 import { DiffMethod, ExpandStackSelection, StackSelectionStrategy, Toolkit } from '@aws-cdk/toolkit-lib';
@@ -623,5 +624,93 @@ Resources
     const partialResult = extractStackDiffOutput(stackIdName, partiallyHiddenDiff, rules);
     expect(partialResult.diffLines.find((l) => l.type === 'Resource')?.show).toBe(true);
     expect(partialResult.markdown).toMatch(/\[~\] AWS::Lambda::Function NestedConstruct\/Lambda/);
+  });
+
+  it('test HIDE_LOGICAL_ID_CHANGE hides only an added and removed pair with the same construct path', () => {
+    const stackIdName = 'myStack (MyStack)';
+    const diff = `Stack myStack (MyStack)
+Resources
+[-] AWS::Lambda::Version MyFunction/CurrentVersion MyFunctionCurrentVersion1111aaaa orphan
+[-] AWS::Lambda::Version GoneFunction/CurrentVersion GoneFunctionCurrentVersion4444dddd orphan
+[-] AWS::Lambda::Version OldVersion1111aaaa destroy
+[+] AWS::Lambda::Version MyFunction/CurrentVersion MyFunctionCurrentVersion2222bbbb
+[+] AWS::Lambda::Version NewFunction/CurrentVersion NewFunctionCurrentVersion5555eeee
+[~] AWS::Lambda::Version Other/CurrentVersion OtherCurrentVersion3333cccc
+ └─ [~] Description
+     ├─ [-] old
+     └─ [+] new
+✨ Number of stacks with differences: 1`;
+
+    const rules: DiffRule[] = [
+      {
+        name: 'hide-lambda-version-changes',
+        type: 'HIDE_LOGICAL_ID_CHANGE',
+        path: 'AWS::Lambda::Version.*'
+      }
+    ];
+
+    const result = extractStackDiffOutput(stackIdName, diff, rules);
+    const orphanLine = result.diffLines.find((l) => l.lineContent.includes('MyFunctionCurrentVersion1111aaaa'));
+    expect(orphanLine).toMatchObject({
+      id: 'MyFunction/CurrentVersion',
+      logicalId: 'MyFunctionCurrentVersion1111aaaa'
+    });
+    expect(result.markdown).toBe(
+      [
+        '!      {Applied Resource Diff Rules: hide-lambda-version-changes(2)[MyFunction/CurrentVersion]}',
+        '-      [-] AWS::Lambda::Version GoneFunction/CurrentVersion GoneFunctionCurrentVersion4444dddd orphan',
+        '-      [-] AWS::Lambda::Version OldVersion1111aaaa destroy',
+        '+      [+] AWS::Lambda::Version NewFunction/CurrentVersion NewFunctionCurrentVersion5555eeee',
+        '!      [~] AWS::Lambda::Version Other/CurrentVersion OtherCurrentVersion3333cccc',
+        '!       └─ [~] Description',
+        '!           ├─ [-] old',
+        '!           └─ [+] new'
+      ].join('\n')
+    );
+  });
+
+  it('test HIDE_RESOURCE does not hide a resource whose ID starts with the matched resource ID', () => {
+    const stackIdName = 'myStack (MyStack)';
+    const diff = `Stack myStack (MyStack)
+Resources
+[~] AWS::Lambda::Function ApiHandler ApiHandlerAAAA1111
+ └─ [~] MemorySize
+     ├─ [-] 256
+     └─ [+] 512
+[~] AWS::Lambda::Function Api ApiBBBB2222
+ └─ [~] Timeout
+     ├─ [-] 3
+     └─ [+] 5
+✨ Number of stacks with differences: 1`;
+
+    const rules: DiffRule[] = [
+      { name: 'hide-api-timeout', type: 'HIDE_RESOURCE', path: 'AWS::Lambda::Function.Api.Timeout' }
+    ];
+
+    const result = extractStackDiffOutput(stackIdName, diff, rules);
+    expect(result.markdown).toBe(
+      [
+        '!      {Applied Resource Diff Rules: hide-api-timeout(1)[Api]}',
+        '!      [~] AWS::Lambda::Function ApiHandler ApiHandlerAAAA1111',
+        '!       └─ [~] MemorySize',
+        '!           ├─ [-] 256',
+        '!           └─ [+] 512'
+      ].join('\n')
+    );
+  });
+
+  it('test parseDiffRules rejects an unknown rule type', () => {
+    const input = `
+- name: hide-lambda-version-changes
+  type: HIDE_LOGICAL_ID_CHANGE
+  path: AWS::Lambda::Version.*
+- name: typo
+  type: HIDE_PROPERTY
+  path: AWS::SNS::Topic.*`;
+
+    expect(() => parseDiffRules(input)).toThrow('The "diff-rules" item "typo" has an unknown type "HIDE_PROPERTY"');
+    expect(parseDiffRules(input.split('- name: typo')[0])).toEqual([
+      { name: 'hide-lambda-version-changes', type: 'HIDE_LOGICAL_ID_CHANGE', path: 'AWS::Lambda::Version.*' }
+    ]);
   });
 });
