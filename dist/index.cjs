@@ -60105,7 +60105,7 @@ var require_features = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.EFS_DENY_ANONYMOUS_ACCESS = exports2.KMS_APPLY_IMPORTED_ALIAS_PERMISSIONS_TO_PRINCIPAL = exports2.KMS_ALIAS_NAME_REF = exports2.INCLUDE_PREFIX_IN_UNIQUE_NAME_GENERATION = exports2.APIGATEWAY_LOG_GROUP_DESTINATION_ARN_WITHOUT_WILDCARD = exports2.APIGATEWAY_REQUEST_VALIDATOR_UNIQUE_ID = exports2.EC2_RESTRICT_DEFAULT_SECURITY_GROUP = exports2.ENABLE_EMR_SERVICE_POLICY_V2 = exports2.REDSHIFT_COLUMN_ID = exports2.SECRETS_MANAGER_TARGET_ATTACHMENT_RESOURCE_POLICY = exports2.EC2_LAUNCH_TEMPLATE_DEFAULT_USER_DATA = exports2.APIGATEWAY_AUTHORIZER_CHANGE_DEPLOYMENT_LOGICAL_ID = exports2.CODEDEPLOY_REMOVE_ALARMS_FROM_DEPLOYMENT_GROUP = exports2.DATABASE_PROXY_UNIQUE_RESOURCE_NAME = exports2.AWS_CUSTOM_RESOURCE_LATEST_SDK_DEFAULT = exports2.ROUTE53_PATTERNS_USE_DISTRIBUTION = exports2.ROUTE53_PATTERNS_USE_CERTIFICATE = exports2.S3_SERVER_ACCESS_LOGS_USE_BUCKET_POLICY = exports2.ECS_PATTERNS_SEC_GROUPS_DISABLES_IMPLICIT_OPEN_LISTENER = exports2.ECS_DISABLE_EXPLICIT_DEPLOYMENT_CONTROLLER_FOR_CIRCUIT_BREAKER = exports2.EVENTS_TARGET_QUEUE_SAME_ACCOUNT = exports2.ENABLE_PARTITION_LITERALS = exports2.APIGATEWAY_DISABLE_CLOUDWATCH_ROLE = exports2.SNS_SUBSCRIPTIONS_SQS_DECRYPTION_POLICY = exports2.S3_CREATE_DEFAULT_LOGGING_POLICY = exports2.CODEPIPELINE_CROSS_ACCOUNT_KEY_ALIAS_STACK_SAFE_RESOURCE_NAME = exports2.VALIDATE_SNAPSHOT_REMOVAL_POLICY = exports2.IAM_IMPORTED_ROLE_STACK_SAFE_DEFAULT_POLICY_NAME = exports2.IAM_MINIMIZE_POLICIES = exports2.ECS_ARN_FORMAT_INCLUDES_CLUSTER_NAME = exports2.EC2_UNIQUE_IMDSV2_LAUNCH_TEMPLATE_NAME = exports2.ECS_SERVICE_EXTENSIONS_ENABLE_DEFAULT_LOG_DRIVER = exports2.TARGET_PARTITIONS = exports2.CHECK_SECRET_USAGE = exports2.CLOUDFRONT_DEFAULT_SECURITY_POLICY_TLS_V1_2_2021 = exports2.LAMBDA_RECOGNIZE_LAYER_VERSION = exports2.LAMBDA_RECOGNIZE_VERSION_PROPS = exports2.EFS_DEFAULT_ENCRYPTION_AT_REST = exports2.APIGATEWAY_USAGEPLANKEY_ORDERINSENSITIVE_ID = exports2.RDS_LOWERCASE_DB_IDENTIFIER = exports2.ECS_REMOVE_DEFAULT_DESIRED_COUNT = exports2.S3_GRANT_WRITE_WITHOUT_ACL = exports2.KMS_DEFAULT_KEY_POLICIES = exports2.SECRETS_MANAGER_PARSE_OWNED_SECRET_NAME = exports2.DOCKER_IGNORE_SUPPORT = exports2.STACK_RELATIVE_EXPORTS_CONTEXT = exports2.NEW_STYLE_STACK_SYNTHESIS_CONTEXT = exports2.ENABLE_DIFF_NO_FAIL = exports2.ENABLE_DIFF_NO_FAIL_CONTEXT = exports2.ENABLE_STACK_NAME_DUPLICATES_CONTEXT = void 0;
     exports2.S3_PUBLIC_ACCESS_BLOCKED_BY_DEFAULT = exports2.USE_RESOURCEID_FOR_VPCV2_MIGRATION = exports2.EC2_REQUIRE_PRIVATE_SUBNETS_FOR_EGRESSONLYINTERNETGATEWAY = exports2.S3_TRUST_KEY_POLICY_FOR_SNS_SUBSCRIPTIONS = exports2.PIPELINE_REDUCE_CROSS_ACCOUNT_ACTION_ROLE_TRUST_SCOPE = exports2.LOG_USER_POOL_CLIENT_SECRET_VALUE = exports2.DYNAMODB_TABLE_RETAIN_TABLE_REPLICA = exports2.ASPECT_PRIORITIES_MUTATING = exports2.EVENTBUS_POLICY_SID_REQUIRED = exports2.PIPELINE_REDUCE_STAGE_ROLE_TRUST_SCOPE = exports2.SET_UNIQUE_REPLICATION_ROLE_NAME = exports2.LAMBDA_CREATE_NEW_POLICIES_WITH_ADDTOROLEPOLICY = exports2.ENABLE_ADDITIONAL_METADATA_COLLECTION = exports2.IAM_OIDC_REJECT_UNAUTHORIZED_CONNECTIONS = exports2.ALB_DUALSTACK_WITHOUT_PUBLIC_IPV4_SECURITY_GROUP_RULES_DEFAULT = exports2.USER_POOL_DOMAIN_NAME_METHOD_WITHOUT_CUSTOM_RESOURCE = exports2.SIGNER_PROFILE_NAME_PASSED_TO_CFN = exports2.ASPECT_STABILIZATION = exports2.BASTION_HOST_USE_AMAZON_LINUX_2023_BY_DEFAULT = exports2.STEPFUNCTIONS_USE_DISTRIBUTED_MAP_RESULT_WRITER_V2 = exports2.STEPFUNCTIONS_TASKS_FIX_RUN_ECS_TASK_POLICY = exports2.LAMBDA_NODEJS_SDK_V3_EXCLUDE_SMITHY_PACKAGES = exports2.CFN_INCLUDE_REJECT_COMPLEX_RESOURCE_UPDATE_CREATE_POLICY_INTRINSICS = exports2.USE_CORRECT_VALUE_FOR_INSTANCE_RESOURCE_ID_PROPERTY = exports2.APPSYNC_GRAPHQLAPI_SCOPE_LAMBDA_FUNCTION_PERMISSION = exports2.EC2_SUM_TIMEOUT_ENABLED = exports2.DYNAMODB_TABLEV2_RESOURCE_POLICY_PER_REPLICA = exports2.REDUCE_EC2_FARGATE_CLOUDWATCH_PERMISSIONS = exports2.EXPLICIT_STACK_TAGS = exports2.USE_NEW_S3URI_PARAMETERS_FOR_BEDROCK_INVOKE_MODEL_TASK = exports2.S3_KEEP_NOTIFICATION_IN_IMPORTED_BUCKET = exports2.LOG_API_RESPONSE_DATA_PROPERTY_TRUE_DEFAULT = exports2.ECS_REMOVE_DEFAULT_DEPLOYMENT_ALARM = exports2.EBS_DEFAULT_GP3 = exports2.ECS_PATTERNS_UNIQUE_TARGET_GROUP_ID = exports2.EKS_USE_NATIVE_OIDC_PROVIDER = exports2.EKS_NODEGROUP_NAME = exports2.PIPELINE_REDUCE_ASSET_ROLE_TRUST_SCOPE = exports2.KMS_REDUCE_CROSS_ACCOUNT_REGION_POLICY_SCOPE = exports2.CODEPIPELINE_DEFAULT_PIPELINE_TYPE_TO_V2 = exports2.CODEPIPELINE_CROSS_ACCOUNT_KEYS_DEFAULT_VALUE_TO_FALSE = exports2.LAMBDA_PERMISSION_LOGICAL_ID_FOR_LAMBDA_ACTION = exports2.CODECOMMIT_SOURCE_ACTION_DEFAULT_BRANCH_NAME = exports2.APPSYNC_ENABLE_USE_ARN_IDENTIFIER_SOURCE_API_ASSOCIATION = exports2.AURORA_CLUSTER_CHANGE_SCOPE_OF_INSTANCE_PARAMETER_GROUP_WITH_EACH_PARAMETERS = exports2.RDS_PREVENT_RENDERING_DEPRECATED_CREDENTIALS = exports2.LAMBDA_NODEJS_USE_LATEST_RUNTIME = exports2.ENABLE_OPENSEARCH_MULTIAZ_WITH_STANDBY = exports2.AUTOSCALING_GENERATE_LAUNCH_TEMPLATE = exports2.EFS_MOUNTTARGET_ORDERINSENSITIVE_LOGICAL_ID = void 0;
-    exports2.NEW_PROJECT_DEFAULT_CONTEXT = exports2.FUTURE_FLAGS = exports2.FUTURE_FLAGS_EXPIRED = exports2.CURRENT_VERSION_FLAG_DEFAULTS = exports2.CURRENTLY_RECOMMENDED_FLAGS = exports2.CURRENT_VERSION_EXPIRED_FLAGS = exports2.CURRENT_MV = exports2.FLAGS = exports2.IAM_IMPORTED_USER_AND_GROUP_STACK_SAFE_DEFAULT_POLICY_NAME = exports2.STEPFUNCTIONS_TASKS_EVALUATE_EXPRESSION_DEDICATED_FUNCTION = exports2.CLOUDFRONT_DEFAULT_VIEWER_PROTOCOL_POLICY_REDIRECT_TO_HTTPS = exports2.ECS_REMOVE_EMPTY_LOAD_BALANCERS = exports2.VALIDATE_AGAINST_DEFAULT_RULES = exports2.DEFAULT_CROSS_STACK_REFERENCES = exports2.ANNOTATIONS_IN_VALIDATION_REPORT = exports2.EKS_DEFAULT_AL2023 = exports2.BATCH_DEFAULT_AL2023 = exports2.AUTOMATIC_L1_TRAITS = exports2.ELB_USE_POST_QUANTUM_TLS_POLICY = exports2.CLOUDFRONT_FUNCTION_DEFAULT_RUNTIME_V2_0 = exports2.STEPFUNCTIONS_TASKS_HTTPINVOKE_DYNAMIC_JSONPATH_ENDPOINT = exports2.NETWORK_LOAD_BALANCER_WITH_SECURITY_GROUP_BY_DEFAULT = exports2.USE_CDK_MANAGED_LAMBDA_LOGGROUP = void 0;
+    exports2.NEW_PROJECT_DEFAULT_CONTEXT = exports2.FUTURE_FLAGS = exports2.FUTURE_FLAGS_EXPIRED = exports2.CURRENT_VERSION_FLAG_DEFAULTS = exports2.CURRENTLY_RECOMMENDED_FLAGS = exports2.CURRENT_VERSION_EXPIRED_FLAGS = exports2.CURRENT_MV = exports2.FLAGS = exports2.EVENTS_TARGETS_AWS_API_DEDICATED_FUNCTION = exports2.STEPFUNCTIONS_TASKS_CALL_AWS_SERVICE_CROSS_REGION_DEDICATED_FUNCTION = exports2.IAM_IMPORTED_USER_AND_GROUP_STACK_SAFE_DEFAULT_POLICY_NAME = exports2.STEPFUNCTIONS_TASKS_EVALUATE_EXPRESSION_DEDICATED_FUNCTION = exports2.BUCKET_DEPLOYMENT_MODERN_RESOURCE = exports2.CLOUDFRONT_DEFAULT_VIEWER_PROTOCOL_POLICY_REDIRECT_TO_HTTPS = exports2.ECS_REMOVE_EMPTY_LOAD_BALANCERS = exports2.VALIDATE_AGAINST_DEFAULT_RULES = exports2.DEFAULT_CROSS_STACK_REFERENCES = exports2.ANNOTATIONS_IN_VALIDATION_REPORT = exports2.EKS_DEFAULT_AL2023 = exports2.BATCH_DEFAULT_AL2023 = exports2.AUTOMATIC_L1_TRAITS = exports2.ELB_USE_POST_QUANTUM_TLS_POLICY = exports2.CLOUDFRONT_FUNCTION_DEFAULT_RUNTIME_V2_0 = exports2.STEPFUNCTIONS_TASKS_HTTPINVOKE_DYNAMIC_JSONPATH_ENDPOINT = exports2.NETWORK_LOAD_BALANCER_WITH_SECURITY_GROUP_BY_DEFAULT = exports2.USE_CDK_MANAGED_LAMBDA_LOGGROUP = void 0;
     exports2.futureFlagDefault = futureFlagDefault;
     var flag_modeling_1 = require_flag_modeling();
     exports2.ENABLE_STACK_NAME_DUPLICATES_CONTEXT = "@aws-cdk/core:enableStackNameDuplicates";
@@ -60221,8 +60221,11 @@ var require_features = __commonJS({
     exports2.VALIDATE_AGAINST_DEFAULT_RULES = "@aws-cdk/core:validateAgainstDefaultRules";
     exports2.ECS_REMOVE_EMPTY_LOAD_BALANCERS = "@aws-cdk/aws-ecs:removeEmptyLoadBalancers";
     exports2.CLOUDFRONT_DEFAULT_VIEWER_PROTOCOL_POLICY_REDIRECT_TO_HTTPS = "@aws-cdk/aws-cloudfront:defaultViewerProtocolPolicyRedirectToHttps";
+    exports2.BUCKET_DEPLOYMENT_MODERN_RESOURCE = "@aws-cdk/aws-s3-deployment:modernResource";
     exports2.STEPFUNCTIONS_TASKS_EVALUATE_EXPRESSION_DEDICATED_FUNCTION = "@aws-cdk/aws-stepfunctions-tasks:evaluateExpressionDedicatedFunction";
     exports2.IAM_IMPORTED_USER_AND_GROUP_STACK_SAFE_DEFAULT_POLICY_NAME = "@aws-cdk/aws-iam:importedUserAndGroupStackSafeDefaultPolicyName";
+    exports2.STEPFUNCTIONS_TASKS_CALL_AWS_SERVICE_CROSS_REGION_DEDICATED_FUNCTION = "@aws-cdk/aws-stepfunctions-tasks:callAwsServiceCrossRegionDedicatedFunction";
+    exports2.EVENTS_TARGETS_AWS_API_DEDICATED_FUNCTION = "@aws-cdk/aws-events-targets:awsApiDedicatedFunction";
     exports2.FLAGS = {
       //////////////////////////////////////////////////////////////////////
       [exports2.SIGNER_PROFILE_NAME_PASSED_TO_CFN]: {
@@ -61854,16 +61857,22 @@ var require_features = __commonJS({
 
       The flag is read from the **consumer** stack's context, not the producer's.
 
-      - \`"strong"\` (default): Uses ExportWriter/ExportReader custom resources that
-        write values to SSM Parameters in the consuming region. This prevents the
-        producing stack from being deleted while consumers exist.
-      - \`"weak"\`: Uses Fn::GetStackOutput to read an output directly from the
-        producing stack. Simpler (no extra infrastructure), but the producing stack
-        can be deleted independently of consumers.
+      - \`"strong"\` (the behavior when the flag is unset): The producer exports the
+        value and the consumer imports it. Same-region references use a CloudFormation
+        export and \`Fn::ImportValue\`, which prevents the producing stack from being
+        deleted, or the exported value from being changed, while consumers import it.
+        Cross-region references use ExportWriter/ExportReader custom resources that
+        write the value to an SSM Parameter in the consuming region.
+      - \`"weak"\`: The producer adds a plain \`Output\` and the consumer reads it with
+        \`Fn::GetStackOutput\`. Simpler (no export to keep in sync), but the producing
+        stack can be deleted, or the value changed, independently of consumers.
       - \`"both"\`: A transitional state for migrating from strong to weak. The producer
-        keeps the ExportWriter (continues writing to SSM) and also adds an Output. The
-        consumer switches to Fn::GetStackOutput. This allows removing the ExportReader
-        without breaking anything.
+        keeps the strong export (the CloudFormation export or the ExportWriter) and
+        also adds the \`Output\`, while the consumer switches to \`Fn::GetStackOutput\`.
+        This allows removing the import side without breaking anything.
+
+      Cross-account references are always weak, regardless of this flag. Requesting
+      \`"strong"\` for one emits a warning and falls back to a weak reference.
 
       **Migration from strong to weak**: set to \`"both"\` and deploy, then set to
       \`"weak"\` and deploy again.
@@ -61953,6 +61962,21 @@ var require_features = __commonJS({
         unconfiguredBehavesLike: { v2: false },
         compatibilityWithOldBehaviorMd: "Disable this flag to keep using the log group `Arn` attribute as the destination ARN."
       },
+      [exports2.BUCKET_DEPLOYMENT_MODERN_RESOURCE]: {
+        type: flag_modeling_1.FlagType.Temporary,
+        summary: "Use the new BucketDeployment resource",
+        detailsMd: `
+      When this flag is enabled, bucket deployments use the modern resource implementation.
+
+      The modern resource implementation is smaller and faster. Once it has been proven
+      in practice, the old implementation will be removed and all users will be automatically
+      switched over to the new implementation.
+    `,
+        introducedIn: { v2: "2.279.0" },
+        recommendedValue: true,
+        unconfiguredBehavesLike: { v2: false },
+        compatibilityWithOldBehaviorMd: "Disable this flag to use the legacy bucket deployment resource."
+      },
       //////////////////////////////////////////////////////////////////////
       [exports2.STEPFUNCTIONS_TASKS_EVALUATE_EXPRESSION_DEDICATED_FUNCTION]: {
         type: flag_modeling_1.FlagType.BugFix,
@@ -61988,6 +62012,53 @@ var require_features = __commonJS({
         introducedIn: { v2: "2.278.0" },
         recommendedValue: true,
         unconfiguredBehavesLike: { v2: false }
+      },
+      //////////////////////////////////////////////////////////////////////
+      [exports2.STEPFUNCTIONS_TASKS_CALL_AWS_SERVICE_CROSS_REGION_DEDICATED_FUNCTION]: {
+        type: flag_modeling_1.FlagType.BugFix,
+        summary: "When enabled, each CallAwsServiceCrossRegion task gets its own Lambda function and execution role",
+        detailsMd: `
+      When this feature flag is enabled, each \`CallAwsServiceCrossRegion\` task creates its own Lambda function
+      with its own execution role. The role holds only the permissions of that task, and only the state machine
+      that contains the task can invoke the function. The function also rejects calls to a service or action
+      other than the one the task defines.
+
+      When this feature flag is disabled, all \`CallAwsServiceCrossRegion\` tasks in a stack share one Lambda
+      function, even across state machines. Its execution role holds the permissions of every task, and every
+      state machine with such a task can invoke it.
+
+      Enabling this flag replaces the shared function with one function and one role per task on the next
+      deployment, so let running executions finish first.`,
+        introducedIn: { v2: "2.279.0" },
+        recommendedValue: true,
+        unconfiguredBehavesLike: { v2: true },
+        compatibilityWithOldBehaviorMd: "Disable the feature flag to keep sharing one function between the CallAwsServiceCrossRegion tasks in a stack."
+      },
+      //////////////////////////////////////////////////////////////////////
+      [exports2.EVENTS_TARGETS_AWS_API_DEDICATED_FUNCTION]: {
+        type: flag_modeling_1.FlagType.BugFix,
+        summary: "When enabled, each AwsApi event rule target gets its own Lambda function and execution role",
+        detailsMd: `
+      When this feature flag is enabled, each \`AwsApi\` event rule target creates its own Lambda function and
+      execution role, so the role only holds that target's permission and only that target's rule can invoke the
+      function. The function also rejects a call to any other service or action than the one the target defines. A
+      service or action that is a token isn't checked, but a literal one still is. The call's parameters aren't
+      checked. The default permission applies to all resources, so pass a \`policyStatement\` to limit the target to
+      the resources it needs.
+
+      When this feature flag is disabled, all \`AwsApi\` targets in a stack share one Lambda function and one
+      execution role. The role holds the permissions of every target, and every rule with such a target can invoke
+      the function.
+
+      Enabling this flag replaces the shared function with one function and role per target on the next deployment.
+      Events that arrive during that deployment, after the rule points at the new function but before its invoke
+      permission is created, are not delivered. Each target adds a Lambda function, an execution role and a policy
+      to the stack, which count toward the CloudFormation limit of 500 resources per stack. Set the flag to
+      \`false\` to keep the shared function.`,
+        introducedIn: { v2: "2.279.0" },
+        recommendedValue: true,
+        unconfiguredBehavesLike: { v2: true },
+        compatibilityWithOldBehaviorMd: "Disable the feature flag to keep sharing one function and role between the AwsApi targets in a stack."
       }
     };
     exports2.CURRENT_MV = "v2";
