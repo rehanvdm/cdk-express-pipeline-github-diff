@@ -43,6 +43,12 @@ export async function run(): Promise<void> {
     if (mode === 'generate') await generate(prContext);
     else if (mode === 'print') await print(prContext);
   } catch (error) {
-    if (error instanceof Error) core.setFailed(error.message);
+    if (error instanceof Error) {
+      core.setFailed(error.message);
+    } else if (typeof error === 'object' && error !== null && 'message' in error) {
+      core.setFailed(String((error as { message: unknown }).message));
+    } else {
+      core.setFailed(String(error));
+    }
   }
 }

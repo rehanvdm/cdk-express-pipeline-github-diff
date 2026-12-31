@@ -2,7 +2,7 @@ import { Octokit } from '@octokit/core';
 import { restEndpointMethods } from '@octokit/plugin-rest-endpoint-methods';
 import { DiffSummary } from './diff.js';
 
-const MAX_DESCRIPTION_LENGTH = 262145;
+const MAX_DESCRIPTION_LENGTH = 65536;
 
 export function getNowFormated(additionalTimezones?: string[]) {
   const now = new Date();
