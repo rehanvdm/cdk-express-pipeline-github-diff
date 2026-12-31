@@ -196,8 +196,40 @@ describe('updateGithubPrDescription', () => {
     const result = await updateGithubPrDescription(owner, repo, pullNumber, ghToken, diffs, gitHash);
 
     expect(result).toContain('... TRUNCATED Look at GitHub Actions logs for full diff');
-    expect(result.length).toBeLessThanOrEqual(262145);
+    expect(result.length).toBeLessThanOrEqual(65536);
     expect(result).toMatchSnapshot();
+  });
+
+  it('should truncate content between 65536 and 262145 characters', async () => {
+    const owner = 'test-owner';
+    const repo = 'test-repo';
+    const pullNumber = 123;
+    const ghToken = 'test-token';
+    const gitHash = 'abc123def456';
+
+    const diffs = [
+      {
+        header: 'CDK Diff',
+        markdown: 'A'.repeat(80000),
+        summary: { additions: 1, updates: 0, removals: 0 }
+      }
+    ];
+
+    mockOctokitInstance.rest.pulls.get.mockResolvedValue({
+      data: { body: 'Short description' }
+    });
+    mockOctokitInstance.rest.pulls.update.mockResolvedValue({});
+
+    const result = await updateGithubPrDescription(owner, repo, pullNumber, ghToken, diffs, gitHash);
+
+    expect(result).toContain('... TRUNCATED Look at GitHub Actions logs for full diff');
+    expect(result.length).toBeLessThanOrEqual(65536);
+    expect(mockOctokitInstance.rest.pulls.update).toHaveBeenCalledWith({
+      owner,
+      repo,
+      pull_number: pullNumber,
+      body: result
+    });
   });
 
   it('should handle multiple existing markers and remove all', async () => {

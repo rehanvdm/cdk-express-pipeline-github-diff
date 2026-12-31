@@ -394991,7 +394991,7 @@ function legacyRestEndpointMethods2(octokit) {
 legacyRestEndpointMethods2.VERSION = VERSION7;
 
 // src/utils/output.ts
-var MAX_DESCRIPTION_LENGTH = 262145;
+var MAX_DESCRIPTION_LENGTH = 65536;
 function getNowFormated(additionalTimezones) {
   const now = /* @__PURE__ */ new Date();
   const utcStr = now.toISOString().replace("T", " ").replace(/\.\d{3}Z$/, "") + // remove milliseconds + Z
@@ -437888,7 +437888,13 @@ async function run() {
     if (mode === "generate") await generate(prContext);
     else if (mode === "print") await print2(prContext);
   } catch (error3) {
-    if (error3 instanceof Error) setFailed(error3.message);
+    if (error3 instanceof Error) {
+      setFailed(error3.message);
+    } else if (typeof error3 === "object" && error3 !== null && "message" in error3) {
+      setFailed(String(error3.message));
+    } else {
+      setFailed(String(error3));
+    }
   }
 }
 
