@@ -266,8 +266,13 @@ function extractStackDiffLines(stackIdName: string, cdkDiffOutput: string) {
     }
   }
 
+  // CDK starts construct paths with the stack ID. Diff rules and the PR description use the path inside the stack.
+  const stackPathPrefix = ` ${stackIdName.split(' ')[0].split('/')[0]}/`;
+
   // Extract the lines between start and end, excluding the stack header line
-  return diffLines.slice(resourcesStartIndex);
+  return diffLines
+    .slice(resourcesStartIndex)
+    .map((line) => (line.startsWith('[') ? line.replace(stackPathPrefix, ' ') : line));
 }
 
 function diffRulesToString(diffRules: DiffRule[]) {

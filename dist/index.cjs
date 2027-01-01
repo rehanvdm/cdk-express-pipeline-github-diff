@@ -23795,7 +23795,7 @@ var require_semver2 = __commonJS({
 // node_modules/@aws-cdk/toolkit-lib/node_modules/@aws-cdk/cloud-assembly-schema/cli-version.json
 var require_cli_version = __commonJS({
   "node_modules/@aws-cdk/toolkit-lib/node_modules/@aws-cdk/cloud-assembly-schema/cli-version.json"(exports2, module2) {
-    module2.exports = { version: "2.1150.0" };
+    module2.exports = { version: "2.1152.0" };
   }
 });
 
@@ -26143,7 +26143,7 @@ var require_manifest = __commonJS({
     var VALIDATION_REPORT_SCHEMA = require_validation_report_schema2();
     var SCHEMA_VERSION = require_version();
     var Manifest = class _Manifest {
-      static [JSII_RTTI_SYMBOL_1] = { fqn: "@aws-cdk/cloud-assembly-schema.Manifest", version: "56.0.0" };
+      static [JSII_RTTI_SYMBOL_1] = { fqn: "@aws-cdk/cloud-assembly-schema.Manifest", version: "56.3.0" };
       /**
        * Validates and saves the cloud assembly manifest to file.
        *
@@ -28315,7 +28315,7 @@ var require_formatting = __commonJS({
         }
         const ackId = (0, parsing_1.normalizeValidationId)(v6.ruleName, pluginNs);
         if ((0, parsing_1.isSuppressibleViolation)(v6)) {
-          lines.push(`   ${color_1.Colorize.grey(`Acknowledge with '${sanitize2(ackId)}'`)}`);
+          lines.push(`   ${color_1.Colorize.grey(v6.pluginName === "CloudFormation" ? `Acknowledge all ${v6.pluginName} warnings with '--no-online-warnings'` : `Acknowledge with '${sanitize2(ackId)}'`)}`);
         } else {
           lines.push(`   ${color_1.Colorize.grey(`Rule ${sanitize2(ackId)}`)}`);
         }
@@ -48225,6 +48225,14 @@ var require_messages = __commonJS({
         description: "The diff for a single stack",
         interface: "StackDiff"
       }),
+      CDK_TOOLKIT_W4003: make.warn({
+        code: "CDK_TOOLKIT_W4003",
+        description: "The diff of a stack includes changes that broaden permissions"
+      }),
+      CDK_TOOLKIT_I4004: make.info({
+        code: "CDK_TOOLKIT_I4004",
+        description: "The security changes of a stack that broaden permissions, shown before its diff"
+      }),
       // 4: Drift (45xx - 49xx)
       CDK_TOOLKIT_I4500: make.trace({
         code: "CDK_TOOLKIT_I4500",
@@ -62231,10 +62239,8 @@ var require_environment3 = __commonJS({
         }
       };
     }
-    function spaceAvailableForContext(env3, limit) {
-      const size = (value) => value != null ? Buffer.byteLength(value) : 0;
-      const usedSpace = Object.entries(env3).map(([k9, v6]) => k9 === cxapi.CONTEXT_ENV ? size(k9) : size(k9) + size(v6)).reduce((a9, b9) => a9 + b9, 0);
-      return Math.max(0, limit - usedSpace);
+    function spaceAvailableForContext(limit) {
+      return Math.max(0, limit - Buffer.byteLength(`${cxapi.CONTEXT_ENV}=\0`));
     }
     async function guessExecutable(commandLine, debugFn) {
       const fullFile = await checkFile(commandLine);
@@ -324589,6 +324595,159 @@ var require_cached = __commonJS({
   }
 });
 
+// node_modules/@aws-cdk/toolkit-lib/lib/api/aws-auth/sdk-logger.js
+var require_sdk_logger = __commonJS({
+  "node_modules/@aws-cdk/toolkit-lib/lib/api/aws-auth/sdk-logger.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.IoHostSdkLogger = void 0;
+    exports2.formatSdkLoggerContent = formatSdkLoggerContent;
+    exports2.formatApiName = formatApiName;
+    exports2.formatAttempts = formatAttempts;
+    var util_1 = require("util");
+    var util_2 = require_util10();
+    var private_1 = require_private();
+    var IoHostSdkLogger = class {
+      ioHelper;
+      constructor(ioHelper) {
+        this.ioHelper = ioHelper;
+      }
+      notify(level, ...content) {
+        void this.ioHelper.notify(private_1.IO.CDK_SDK_I0100.msg((0, util_1.format)("[SDK %s] %s", level, formatSdkLoggerContent(content)), {
+          sdkLevel: level,
+          content
+        }));
+      }
+      trace(..._content) {
+      }
+      debug(..._content) {
+      }
+      /**
+       * Info is called mostly (exclusively?) for successful API calls
+       *
+       * Payload:
+       *
+       * (Note the input contains entire CFN templates, for example)
+       *
+       * ```
+       * {
+       *   clientName: 'S3Client',
+       *   commandName: 'GetBucketLocationCommand',
+       *   input: {
+       *     Bucket: '.....',
+       *     ExpectedBucketOwner: undefined
+       *   },
+       *   output: { LocationConstraint: 'eu-central-1' },
+       *   metadata: {
+       *     httpStatusCode: 200,
+       *     requestId: '....',
+       *     extendedRequestId: '...',
+       *     cfId: undefined,
+       *     attempts: 1,
+       *     totalRetryDelay: 0
+       *   }
+       * }
+       * ```
+       */
+      info(...content) {
+        this.notify("info", ...content);
+      }
+      warn(...content) {
+        this.notify("warn", ...content);
+      }
+      /**
+       * Error is called mostly (exclusively?) for failing API calls
+       *
+       * Payload (input would be the entire API call arguments).
+       *
+       * ```
+       * {
+       *   clientName: 'STSClient',
+       *   commandName: 'GetCallerIdentityCommand',
+       *   input: {},
+       *   error: AggregateError [ECONNREFUSED]:
+       *       at internalConnectMultiple (node:net:1121:18)
+       *       at afterConnectMultiple (node:net:1688:7) {
+       *     code: 'ECONNREFUSED',
+       *     '$metadata': { attempts: 3, totalRetryDelay: 600 },
+       *     [errors]: [ [Error], [Error] ]
+       *   },
+       *   metadata: { attempts: 3, totalRetryDelay: 600 }
+       * }
+       * ```
+       */
+      error(...content) {
+        this.notify("error", ...content);
+      }
+    };
+    exports2.IoHostSdkLogger = IoHostSdkLogger;
+    function formatSdkLoggerContent(content) {
+      if (content.length === 1) {
+        const apiFmt = formatApiCall(content[0]);
+        if (apiFmt) {
+          return apiFmt;
+        }
+      }
+      return content.map((x5) => typeof x5 === "string" ? x5 : (0, util_1.inspect)(x5)).join("");
+    }
+    function formatApiCall(content) {
+      if (!isSdkApiCallSuccess(content) && !isSdkApiCallError(content)) {
+        return void 0;
+      }
+      const parts = [];
+      if (content.metadata && (content.metadata.attempts ?? 0) > 1) {
+        parts.push(`[${formatAttempts(content.metadata)}]`);
+      }
+      parts.push(`${formatApiName(content.clientName, content.commandName)}(${JSON.stringify(content.input, util_2.replacerBufferWithInfo)})`);
+      if (isSdkApiCallSuccess(content)) {
+        parts.push("-> OK");
+      } else {
+        parts.push(`-> ${content.error}`);
+      }
+      return parts.join(" ");
+    }
+    function formatApiName(clientName, commandName) {
+      return `${clientName.replace(/Client$/, "")}.${commandName.replace(/Command$/, "")}`;
+    }
+    function formatAttempts(metadata2) {
+      return `${metadata2.attempts} attempts, ${metadata2.totalRetryDelay}ms retry`;
+    }
+    function isSdkApiCallSuccess(x5) {
+      return x5 && typeof x5 === "object" && x5.commandName && x5.output;
+    }
+    function isSdkApiCallError(x5) {
+      return x5 && typeof x5 === "object" && x5.commandName && x5.error;
+    }
+  }
+});
+
+// node_modules/@aws-cdk/toolkit-lib/lib/api/aws-auth/middleware.js
+var require_middleware = __commonJS({
+  "node_modules/@aws-cdk/toolkit-lib/lib/api/aws-auth/middleware.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.applyMiddleware = applyMiddleware;
+    var retry_1 = (init_retry2(), __toCommonJS(retry_exports));
+    var sdk_logger_1 = require_sdk_logger();
+    function applyMiddleware(client, serviceException) {
+      client.middlewareStack.add(throttlingErrorContextMiddleware(serviceException), { step: "initialize", name: "cdkThrottlingErrorContext" });
+      return client;
+    }
+    function throttlingErrorContextMiddleware(serviceException) {
+      return (next, context5) => async (args) => {
+        try {
+          return await next(args);
+        } catch (e9) {
+          if ((0, retry_1.isThrottlingError)(e9) && e9 instanceof serviceException) {
+            e9.message = `${e9.message} (${(0, sdk_logger_1.formatApiName)(context5.clientName, context5.commandName)}, ${(0, sdk_logger_1.formatAttempts)(e9.$metadata)})`;
+          }
+          throw e9;
+        }
+      };
+    }
+  }
+});
+
 // node_modules/@aws-cdk/toolkit-lib/lib/api/aws-auth/retry.js
 var require_retry2 = __commonJS({
   "node_modules/@aws-cdk/toolkit-lib/lib/api/aws-auth/retry.js"(exports2) {
@@ -332368,6 +332527,7 @@ var require_sdk = __commonJS({
     var middleware_endpoint_1 = require_dist_cjs28();
     var account_cache_1 = require_account_cache();
     var cached_1 = require_cached();
+    var middleware_1 = require_middleware();
     var retry_1 = require_retry2();
     var tracing_1 = require_tracing();
     var user_agent_1 = require_user_agent();
@@ -332459,7 +332619,7 @@ var require_sdk = __commonJS({
         this.userAgentMetadata.delete(data.key);
       }
       appsync() {
-        const client = new client_appsync_1.AppSyncClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_appsync_1.AppSyncClient(this.config), client_appsync_1.AppSyncServiceException);
         return {
           getSchemaCreationStatus: (input) => client.send(new client_appsync_1.GetSchemaCreationStatusCommand(input)),
           startSchemaCreation: (input) => client.send(new client_appsync_1.StartSchemaCreationCommand(input)),
@@ -332478,14 +332638,14 @@ var require_sdk = __commonJS({
         };
       }
       bedrockAgentCoreControl() {
-        const client = new client_bedrock_agentcore_control_1.BedrockAgentCoreControlClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_bedrock_agentcore_control_1.BedrockAgentCoreControlClient(this.config), client_bedrock_agentcore_control_1.BedrockAgentCoreControlServiceException);
         return {
           getAgentRuntime: (input) => client.send(new client_bedrock_agentcore_control_1.GetAgentRuntimeCommand(input)),
           updateAgentRuntime: (input) => client.send(new client_bedrock_agentcore_control_1.UpdateAgentRuntimeCommand(input))
         };
       }
       cloudControl() {
-        const client = new client_cloudcontrol_1.CloudControlClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_cloudcontrol_1.CloudControlClient(this.config), client_cloudcontrol_1.CloudControlServiceException);
         return {
           listResources: (input) => client.send(new client_cloudcontrol_1.ListResourcesCommand(input)),
           getResource: (input) => client.send(new client_cloudcontrol_1.GetResourceCommand(input)),
@@ -332493,10 +332653,10 @@ var require_sdk = __commonJS({
         };
       }
       cloudFormation() {
-        const client = new client_cloudformation_1.CloudFormationClient({
+        const client = (0, middleware_1.applyMiddleware)(new client_cloudformation_1.CloudFormationClient({
           ...this.config,
           retryStrategy: (0, retry_1.sdkRetryStrategy)(7, (0, retry_1.cappedExponentialBackoff)(1e3, 15e3), this.retrySettings)
-        });
+        }), client_cloudformation_1.CloudFormationServiceException);
         return {
           continueUpdateRollback: async (input) => client.send(new client_cloudformation_1.ContinueUpdateRollbackCommand(input)),
           createChangeSet: (input) => client.send(new client_cloudformation_1.CreateChangeSetCommand(input)),
@@ -332584,26 +332744,26 @@ var require_sdk = __commonJS({
         };
       }
       cloudWatchLogs() {
-        const client = new client_cloudwatch_logs_1.CloudWatchLogsClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_cloudwatch_logs_1.CloudWatchLogsClient(this.config), client_cloudwatch_logs_1.CloudWatchLogsServiceException);
         return {
           describeLogGroups: (input) => client.send(new client_cloudwatch_logs_1.DescribeLogGroupsCommand(input)),
           filterLogEvents: (input) => client.send(new client_cloudwatch_logs_1.FilterLogEventsCommand(input))
         };
       }
       cloudTrail() {
-        const client = new client_cloudtrail_1.CloudTrailClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_cloudtrail_1.CloudTrailClient(this.config), client_cloudtrail_1.CloudTrailServiceException);
         return {
           lookupEvents: (input) => client.send(new client_cloudtrail_1.LookupEventsCommand(input))
         };
       }
       codeBuild() {
-        const client = new client_codebuild_1.CodeBuildClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_codebuild_1.CodeBuildClient(this.config), client_codebuild_1.CodeBuildServiceException);
         return {
           updateProject: (input) => client.send(new client_codebuild_1.UpdateProjectCommand(input))
         };
       }
       ec2() {
-        const client = new client_ec2_1.EC2Client(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_ec2_1.EC2Client(this.config), client_ec2_1.EC2ServiceException);
         return {
           describeAvailabilityZones: (input) => client.send(new client_ec2_1.DescribeAvailabilityZonesCommand(input)),
           describeImages: (input) => client.send(new client_ec2_1.DescribeImagesCommand(input)),
@@ -332617,7 +332777,7 @@ var require_sdk = __commonJS({
         };
       }
       ecr() {
-        const client = new client_ecr_1.ECRClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_ecr_1.ECRClient(this.config), client_ecr_1.ECRServiceException);
         return {
           batchDeleteImage: (input) => client.send(new client_ecr_1.BatchDeleteImageCommand(input)),
           batchGetImage: (input) => client.send(new client_ecr_1.BatchGetImageCommand(input)),
@@ -332631,7 +332791,7 @@ var require_sdk = __commonJS({
         };
       }
       ecs() {
-        const client = new client_ecs_1.ECSClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_ecs_1.ECSClient(this.config), client_ecs_1.ECSServiceException);
         return {
           describeServices: (input) => client.send(new client_ecs_1.DescribeServicesCommand(input)),
           describeTaskDefinition: (input) => client.send(new client_ecs_1.DescribeTaskDefinitionCommand(input)),
@@ -332652,7 +332812,7 @@ var require_sdk = __commonJS({
         };
       }
       elbv2() {
-        const client = new client_elastic_load_balancing_v2_1.ElasticLoadBalancingV2Client(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_elastic_load_balancing_v2_1.ElasticLoadBalancingV2Client(this.config), client_elastic_load_balancing_v2_1.ElasticLoadBalancingV2ServiceException);
         return {
           describeListeners: (input) => client.send(new client_elastic_load_balancing_v2_1.DescribeListenersCommand(input)),
           describeLoadBalancers: (input) => client.send(new client_elastic_load_balancing_v2_1.DescribeLoadBalancersCommand(input)),
@@ -332677,7 +332837,7 @@ var require_sdk = __commonJS({
         };
       }
       iam() {
-        const client = new client_iam_1.IAMClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_iam_1.IAMClient(this.config), client_iam_1.IAMServiceException);
         return {
           createPolicy: (input) => client.send(new client_iam_1.CreatePolicyCommand(input)),
           getPolicy: (input) => client.send(new client_iam_1.GetPolicyCommand(input)),
@@ -332685,14 +332845,14 @@ var require_sdk = __commonJS({
         };
       }
       kms() {
-        const client = new client_kms_1.KMSClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_kms_1.KMSClient(this.config), client_kms_1.KMSServiceException);
         return {
           describeKey: (input) => client.send(new client_kms_1.DescribeKeyCommand(input)),
           listAliases: (input) => client.send(new client_kms_1.ListAliasesCommand(input))
         };
       }
       lambda() {
-        const client = new client_lambda_1.LambdaClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_lambda_1.LambdaClient(this.config), client_lambda_1.LambdaServiceException);
         return {
           getFunctionConfiguration: (input) => client.send(new client_lambda_1.GetFunctionConfigurationCommand(input)),
           invokeCommand: (input) => client.send(new client_lambda_1.InvokeCommand(input)),
@@ -332712,7 +332872,7 @@ var require_sdk = __commonJS({
         };
       }
       route53() {
-        const client = new client_route_53_1.Route53Client(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_route_53_1.Route53Client(this.config), client_route_53_1.Route53ServiceException);
         return {
           getHostedZone: (input) => client.send(new client_route_53_1.GetHostedZoneCommand(input)),
           listHostedZones: (input) => client.send(new client_route_53_1.ListHostedZonesCommand(input)),
@@ -332720,11 +332880,11 @@ var require_sdk = __commonJS({
         };
       }
       s3() {
-        const client = new client_s3_1.S3Client({
+        const client = (0, middleware_1.applyMiddleware)(new client_s3_1.S3Client({
           ...this.config,
           // Use path-style addressing for explicit opt-in or loopback endpoints.
           forcePathStyle: (0, tools_1.forceS3PathStyle)()
-        });
+        }), client_s3_1.S3ServiceException);
         return {
           deleteObjects: (input) => client.send(new client_s3_1.DeleteObjectsCommand({
             ...input,
@@ -332754,19 +332914,19 @@ var require_sdk = __commonJS({
         };
       }
       secretsManager() {
-        const client = new client_secrets_manager_1.SecretsManagerClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_secrets_manager_1.SecretsManagerClient(this.config), client_secrets_manager_1.SecretsManagerServiceException);
         return {
           getSecretValue: (input) => client.send(new client_secrets_manager_1.GetSecretValueCommand(input))
         };
       }
       ssm() {
-        const client = new client_ssm_1.SSMClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_ssm_1.SSMClient(this.config), client_ssm_1.SSMServiceException);
         return {
           getParameter: (input) => client.send(new client_ssm_1.GetParameterCommand(input))
         };
       }
       stepFunctions() {
-        const client = new client_sfn_1.SFNClient(this.config);
+        const client = (0, middleware_1.applyMiddleware)(new client_sfn_1.SFNClient(this.config), client_sfn_1.SFNServiceException);
         return {
           updateStateMachine: (input) => client.send(new client_sfn_1.UpdateStateMachineCommand(input))
         };
@@ -332785,10 +332945,10 @@ var require_sdk = __commonJS({
           const creds = await this.credProvider();
           return this.accountCache.fetch(creds.accessKeyId, async () => {
             await this.debug("Looking up default account ID from STS");
-            const client = new client_sts_1.STSClient({
+            const client = (0, middleware_1.applyMiddleware)(new client_sts_1.STSClient({
               ...this.config,
               retryStrategy: this.stsRetryStrategy
-            });
+            }), client_sts_1.STSServiceException);
             const command5 = new client_sts_1.GetCallerIdentityCommand({});
             const result = await client.send(command5);
             const accountId = result.Account;
@@ -332809,7 +332969,7 @@ var require_sdk = __commonJS({
         if (this._credentialsValidated) {
           return;
         }
-        const client = new client_sts_1.STSClient({ ...this.config, retryStrategy: this.stsRetryStrategy });
+        const client = (0, middleware_1.applyMiddleware)(new client_sts_1.STSClient({ ...this.config, retryStrategy: this.stsRetryStrategy }), client_sts_1.STSServiceException);
         await client.send(new client_sts_1.GetCallerIdentityCommand({}));
         this._credentialsValidated = true;
       }
@@ -336316,126 +336476,6 @@ var require_sdk_provider = __commonJS({
   }
 });
 
-// node_modules/@aws-cdk/toolkit-lib/lib/api/aws-auth/sdk-logger.js
-var require_sdk_logger = __commonJS({
-  "node_modules/@aws-cdk/toolkit-lib/lib/api/aws-auth/sdk-logger.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.IoHostSdkLogger = void 0;
-    exports2.formatSdkLoggerContent = formatSdkLoggerContent;
-    var util_1 = require("util");
-    var util_2 = require_util10();
-    var private_1 = require_private();
-    var IoHostSdkLogger = class {
-      ioHelper;
-      constructor(ioHelper) {
-        this.ioHelper = ioHelper;
-      }
-      notify(level, ...content) {
-        void this.ioHelper.notify(private_1.IO.CDK_SDK_I0100.msg((0, util_1.format)("[SDK %s] %s", level, formatSdkLoggerContent(content)), {
-          sdkLevel: level,
-          content
-        }));
-      }
-      trace(..._content) {
-      }
-      debug(..._content) {
-      }
-      /**
-       * Info is called mostly (exclusively?) for successful API calls
-       *
-       * Payload:
-       *
-       * (Note the input contains entire CFN templates, for example)
-       *
-       * ```
-       * {
-       *   clientName: 'S3Client',
-       *   commandName: 'GetBucketLocationCommand',
-       *   input: {
-       *     Bucket: '.....',
-       *     ExpectedBucketOwner: undefined
-       *   },
-       *   output: { LocationConstraint: 'eu-central-1' },
-       *   metadata: {
-       *     httpStatusCode: 200,
-       *     requestId: '....',
-       *     extendedRequestId: '...',
-       *     cfId: undefined,
-       *     attempts: 1,
-       *     totalRetryDelay: 0
-       *   }
-       * }
-       * ```
-       */
-      info(...content) {
-        this.notify("info", ...content);
-      }
-      warn(...content) {
-        this.notify("warn", ...content);
-      }
-      /**
-       * Error is called mostly (exclusively?) for failing API calls
-       *
-       * Payload (input would be the entire API call arguments).
-       *
-       * ```
-       * {
-       *   clientName: 'STSClient',
-       *   commandName: 'GetCallerIdentityCommand',
-       *   input: {},
-       *   error: AggregateError [ECONNREFUSED]:
-       *       at internalConnectMultiple (node:net:1121:18)
-       *       at afterConnectMultiple (node:net:1688:7) {
-       *     code: 'ECONNREFUSED',
-       *     '$metadata': { attempts: 3, totalRetryDelay: 600 },
-       *     [errors]: [ [Error], [Error] ]
-       *   },
-       *   metadata: { attempts: 3, totalRetryDelay: 600 }
-       * }
-       * ```
-       */
-      error(...content) {
-        this.notify("error", ...content);
-      }
-    };
-    exports2.IoHostSdkLogger = IoHostSdkLogger;
-    function formatSdkLoggerContent(content) {
-      if (content.length === 1) {
-        const apiFmt = formatApiCall(content[0]);
-        if (apiFmt) {
-          return apiFmt;
-        }
-      }
-      return content.map((x5) => typeof x5 === "string" ? x5 : (0, util_1.inspect)(x5)).join("");
-    }
-    function formatApiCall(content) {
-      if (!isSdkApiCallSuccess(content) && !isSdkApiCallError(content)) {
-        return void 0;
-      }
-      const service = content.clientName.replace(/Client$/, "");
-      const api = content.commandName.replace(/Command$/, "");
-      const parts = [];
-      if ((content.metadata?.attempts ?? 0) > 1) {
-        parts.push(`[${content.metadata?.attempts} attempts, ${content.metadata?.totalRetryDelay}ms retry]`);
-      }
-      parts.push(`${service}.${api}(${JSON.stringify(content.input, util_2.replacerBufferWithInfo)})`);
-      if (isSdkApiCallSuccess(content)) {
-        parts.push("-> OK");
-      } else {
-        parts.push(`-> ${content.error}`);
-      }
-      return parts.join(" ");
-    }
-    function isSdkApiCallSuccess(x5) {
-      return x5 && typeof x5 === "object" && x5.commandName && x5.output;
-    }
-    function isSdkApiCallError(x5) {
-      return x5 && typeof x5 === "object" && x5.commandName && x5.error;
-    }
-  }
-});
-
 // node_modules/@aws-cdk/toolkit-lib/lib/api/aws-auth/private/index.js
 var require_private2 = __commonJS({
   "node_modules/@aws-cdk/toolkit-lib/lib/api/aws-auth/private/index.js"(exports2) {
@@ -336667,7 +336707,7 @@ var require_cc_api_provider = __commonJS({
             });
             found.push(...(result.ResourceDescriptions ?? []).map(foundResourceFromCcApi).filter((r9) => {
               return Object.entries(propertyMatch).every(([propPath, expected]) => {
-                const actual = (0, util_1.findJsonValue)(r9.properties, propPath);
+                const actual = propertyAtPath(r9.properties, propPath);
                 return propertyMatchesFilter(actual, expected);
               });
             }));
@@ -336695,6 +336735,9 @@ var require_cc_api_provider = __commonJS({
         identifier: desc.Identifier ?? "*MISSING*",
         properties: JSON.parse(desc.Properties ?? "{}")
       };
+    }
+    function propertyAtPath(properties, path14) {
+      return path14.split(".").reduce((obj, key) => obj?.[key], properties);
     }
     function propertyMatchesFilter(actual, expected) {
       return expected === actual;
@@ -336779,7 +336822,7 @@ var require_hosted_zones = __commonJS({
         const domainName = args.domainName;
         await this.io.debug(`Reading hosted zone ${account}:${region}:${domainName}`);
         const r53 = (await (0, private_1.initContextProviderSdk)(this.aws, args)).route53();
-        const response = await r53.listHostedZonesByName({ DNSName: domainName });
+        const response = await r53.listHostedZonesByName({ DNSName: domainName.toLowerCase() });
         if (!response.HostedZones) {
           throw new toolkit_error_1.ContextProviderError("HostedZoneNotFound", `Hosted Zone not found in account ${account}, region ${region}: ${domainName}`);
         }
@@ -336795,9 +336838,10 @@ var require_hosted_zones = __commonJS({
       }
       async filterZones(r53, zones, props) {
         let candidates = [];
-        const domainName = props.domainName.endsWith(".") ? props.domainName : `${props.domainName}.`;
+        const withDot = props.domainName.endsWith(".") ? props.domainName : `${props.domainName}.`;
+        const domainName = withDot.toLowerCase();
         await this.io.debug(`Found the following zones ${JSON.stringify(zones)}`);
-        candidates = zones.filter((zone) => zone.Name === domainName);
+        candidates = zones.filter((zone) => zone.Name?.toLowerCase() === domainName);
         await this.io.debug(`Found the following matched name zones ${JSON.stringify(candidates)}`);
         if (props.privateZone) {
           candidates = candidates.filter((zone) => zone.Config && zone.Config.PrivateZone);
@@ -337343,6 +337387,9 @@ var require_vpcs = __commonJS({
       return void 0;
     }
     function groupSubnets(subnets) {
+      if (subnets.length === 0) {
+        return { azs: [], groups: [] };
+      }
       const grouping = {};
       for (const subnet of subnets) {
         const key = [subnet.type, subnet.name].toString();
@@ -337971,6 +338018,7 @@ var require_network_detector = __commonJS({
         };
         return new Promise((resolve3) => {
           const req = https3.request(_NetworkDetector.URL, options, (res) => {
+            res.resume();
             resolve3(res.statusCode !== void 0 && res.statusCode < 500);
           });
           req.on("error", () => resolve3(false));
@@ -338106,6 +338154,7 @@ var require_web_data_source = __commonJS({
                   reject(toolkit_error_1.ToolkitError.withCause("NoticesResponseError", (0, util_1.formatErrorMessage)(e9), e9));
                 });
               } else {
+                res.resume();
                 reject(new toolkit_error_1.ToolkitError("HttpStatusError", `${(0, util_1.humanHttpStatusError)(res.statusCode)} (Status code: ${res.statusCode})`));
               }
             });
@@ -343211,7 +343260,7 @@ var require_semver8 = __commonJS({
 // node_modules/@aws-cdk/cdk-assets-lib/node_modules/@aws-cdk/cloud-assembly-schema/cli-version.json
 var require_cli_version3 = __commonJS({
   "node_modules/@aws-cdk/cdk-assets-lib/node_modules/@aws-cdk/cloud-assembly-schema/cli-version.json"(exports2, module2) {
-    module2.exports = { version: "2.1150.0" };
+    module2.exports = { version: "2.1152.0" };
   }
 });
 
@@ -345559,7 +345608,7 @@ var require_manifest3 = __commonJS({
     var VALIDATION_REPORT_SCHEMA = require_validation_report_schema6();
     var SCHEMA_VERSION = require_version3();
     var Manifest = class _Manifest {
-      static [JSII_RTTI_SYMBOL_1] = { fqn: "@aws-cdk/cloud-assembly-schema.Manifest", version: "56.0.0" };
+      static [JSII_RTTI_SYMBOL_1] = { fqn: "@aws-cdk/cloud-assembly-schema.Manifest", version: "56.3.0" };
       /**
        * Validates and saves the cloud assembly manifest to file.
        *
@@ -347731,7 +347780,7 @@ var require_formatting3 = __commonJS({
         }
         const ackId = (0, parsing_1.normalizeValidationId)(v6.ruleName, pluginNs);
         if ((0, parsing_1.isSuppressibleViolation)(v6)) {
-          lines.push(`   ${color_1.Colorize.grey(`Acknowledge with '${sanitize2(ackId)}'`)}`);
+          lines.push(`   ${color_1.Colorize.grey(v6.pluginName === "CloudFormation" ? `Acknowledge all ${v6.pluginName} warnings with '--no-online-warnings'` : `Acknowledge with '${sanitize2(ackId)}'`)}`);
         } else {
           lines.push(`   ${color_1.Colorize.grey(`Rule ${sanitize2(ackId)}`)}`);
         }
@@ -348577,9 +348626,26 @@ var require_container_images = __commonJS({
           }
         }
         this.host.emitMessage(progress_1.EventType.UPLOAD, `Push ${initOnce.imageUri}`);
-        await dockerForPushing.push({
-          tag: initOnce.imageUri
-        });
+        try {
+          await dockerForPushing.push({
+            tag: initOnce.imageUri
+          });
+        } catch (e9) {
+          if (e9?.code === "PROCESS_FAILED" && !this.host.aborted) {
+            try {
+              if (await this.destinationAlreadyExists(initOnce.ecr, initOnce.destination, initOnce.imageUri)) {
+                this.init = {
+                  ...initOnce,
+                  destinationAlreadyExists: true
+                };
+                return;
+              }
+            } catch (checkError) {
+              this.host.emitMessage(progress_1.EventType.DEBUG, `${checkError?.message ?? checkError}`);
+            }
+          }
+          throw e9;
+        }
       }
       async initOnce() {
         if (this.init) {
@@ -348596,6 +348662,7 @@ var require_container_images = __commonJS({
         this.init = {
           imageUri,
           ecr,
+          destination,
           repoUri,
           destinationAlreadyExists: await this.destinationAlreadyExists(ecr, destination, imageUri)
         };
@@ -351825,6 +351892,8 @@ var require_util14 = __commonJS({
     exports2.dropIfEmpty = dropIfEmpty;
     exports2.deepRemoveUndefined = deepRemoveUndefined;
     exports2.flatMap = flatMap;
+    exports2.definedInHeader = definedInHeader;
+    exports2.definedIn = definedIn;
     function makeComparator(keyFn) {
       return (a9, b9) => {
         const keyA = keyFn(a9);
@@ -351875,6 +351944,12 @@ var require_util14 = __commonJS({
         ret.push(...f9(x5));
       }
       return ret;
+    }
+    function definedInHeader(describeSource) {
+      return describeSource ? ["Defined in"] : [];
+    }
+    function definedIn(logicalId, describeSource) {
+      return describeSource ? [logicalId ? describeSource(logicalId) : ""] : [];
     }
   }
 });
@@ -352150,11 +352225,32 @@ var require_diffable = __commonJS({
       removals = [];
       oldElements = [];
       newElements = [];
+      sources = /* @__PURE__ */ new Map();
       addOld(...elements) {
         this.oldElements.push(...elements);
       }
       addNew(...elements) {
         this.newElements.push(...elements);
+      }
+      /**
+       * Add old elements that are defined by the resource with the given logical ID
+       */
+      addOldFrom(logicalId, ...elements) {
+        elements.forEach((e9) => this.sources.set(e9, logicalId));
+        this.addOld(...elements);
+      }
+      /**
+       * Add new elements that are defined by the resource with the given logical ID
+       */
+      addNewFrom(logicalId, ...elements) {
+        elements.forEach((e9) => this.sources.set(e9, logicalId));
+        this.addNew(...elements);
+      }
+      /**
+       * The logical ID of the resource that defines an element, if known
+       */
+      sourceOf(element) {
+        return this.sources.get(element);
       }
       calculateDiff() {
         this.additions.push(...difference(this.newElements, this.oldElements));
@@ -352307,10 +352403,14 @@ var require_iam_changes = __commonJS({
       }
       /**
        * Return a summary table of changes
+       *
+       * @param describeSource - how to show the resource that defines a statement, given its logical ID.
+       *   When given, the table has a `Defined in` column with it.
        */
-      summarizeStatements() {
+      summarizeStatements(describeSource) {
         const ret = [];
-        const header = ["", "Resource", "Effect", "Action", "Principal", "Condition"];
+        const source = (statement) => (0, util_1.definedIn)(this.statements.sourceOf(statement), describeSource);
+        const header = ["", "Resource", "Effect", "Action", "Principal", "Condition", ...(0, util_1.definedInHeader)(describeSource)];
         for (const statement of this.statements.additions) {
           const renderedStatement = statement.render();
           ret.push([
@@ -352319,7 +352419,8 @@ var require_iam_changes = __commonJS({
             renderedStatement.effect,
             renderedStatement.action,
             renderedStatement.principal,
-            renderedStatement.condition
+            renderedStatement.condition,
+            ...source(statement)
           ].map((s6) => chalk_1.default.green(s6)));
         }
         for (const statement of this.statements.removals) {
@@ -352330,28 +352431,38 @@ var require_iam_changes = __commonJS({
             renderedStatement.effect,
             renderedStatement.action,
             renderedStatement.principal,
-            renderedStatement.condition
+            renderedStatement.condition,
+            ...source(statement)
           ].map((s6) => chalk_1.default.red(s6)));
         }
         ret.sort((0, util_1.makeComparator)((row) => [row[1]]));
         ret.splice(0, 0, header);
         return ret;
       }
-      summarizeManagedPolicies() {
+      /**
+       * Return a summary table of managed policy changes
+       *
+       * @param describeSource - how to show the resource that attaches a managed policy, given its logical ID.
+       *   When given, the table has a `Defined in` column with it.
+       */
+      summarizeManagedPolicies(describeSource) {
         const ret = [];
-        const header = ["", "Resource", "Managed Policy ARN"];
+        const header = ["", "Resource", "Managed Policy ARN", ...(0, util_1.definedInHeader)(describeSource)];
+        const source = (attachment) => (0, util_1.definedIn)(this.managedPolicies.sourceOf(attachment), describeSource);
         for (const att of this.managedPolicies.additions) {
           ret.push([
             "+",
             att.identityArn,
-            att.managedPolicyArn
+            att.managedPolicyArn,
+            ...source(att)
           ].map((s6) => chalk_1.default.green(s6)));
         }
         for (const att of this.managedPolicies.removals) {
           ret.push([
             "-",
             att.identityArn,
-            att.managedPolicyArn
+            att.managedPolicyArn,
+            ...source(att)
           ].map((s6) => chalk_1.default.red(s6)));
         }
         ret.sort((0, util_1.makeComparator)((row) => [row[1]]));
@@ -352473,37 +352584,37 @@ var require_iam_changes = __commonJS({
       readPropertyChange(propertyChange) {
         switch (propertyChange.scrutinyType) {
           case service_spec_types_1.PropertyScrutinyType.InlineIdentityPolicies:
-            this.statements.addOld(...this.readIdentityPolicies(propertyChange.oldValue, propertyChange.resourceLogicalId));
-            this.statements.addNew(...this.readIdentityPolicies(propertyChange.newValue, propertyChange.resourceLogicalId));
+            this.statements.addOldFrom(propertyChange.resourceLogicalId, ...this.readIdentityPolicies(propertyChange.oldValue, propertyChange.resourceLogicalId));
+            this.statements.addNewFrom(propertyChange.resourceLogicalId, ...this.readIdentityPolicies(propertyChange.newValue, propertyChange.resourceLogicalId));
             break;
           case service_spec_types_1.PropertyScrutinyType.InlineResourcePolicy:
             if (propertyChange.resourceType === "AWS::SSO::PermissionSet") {
-              this.statements.addOld(...this.readPermissionSetInlinePolicy(propertyChange.oldValue, propertyChange.resourceLogicalId));
-              this.statements.addNew(...this.readPermissionSetInlinePolicy(propertyChange.newValue, propertyChange.resourceLogicalId));
+              this.statements.addOldFrom(propertyChange.resourceLogicalId, ...this.readPermissionSetInlinePolicy(propertyChange.oldValue, propertyChange.resourceLogicalId));
+              this.statements.addNewFrom(propertyChange.resourceLogicalId, ...this.readPermissionSetInlinePolicy(propertyChange.newValue, propertyChange.resourceLogicalId));
             } else {
-              this.statements.addOld(...this.readResourceStatements(propertyChange.oldValue, propertyChange.resourceLogicalId));
-              this.statements.addNew(...this.readResourceStatements(propertyChange.newValue, propertyChange.resourceLogicalId));
+              this.statements.addOldFrom(propertyChange.resourceLogicalId, ...this.readResourceStatements(propertyChange.oldValue, propertyChange.resourceLogicalId));
+              this.statements.addNewFrom(propertyChange.resourceLogicalId, ...this.readResourceStatements(propertyChange.newValue, propertyChange.resourceLogicalId));
             }
             break;
           case service_spec_types_1.PropertyScrutinyType.ManagedPolicies:
-            this.managedPolicies.addOld(...this.readManagedPolicies(propertyChange.oldValue, propertyChange.resourceLogicalId));
-            this.managedPolicies.addNew(...this.readManagedPolicies(propertyChange.newValue, propertyChange.resourceLogicalId));
+            this.managedPolicies.addOldFrom(propertyChange.resourceLogicalId, ...this.readManagedPolicies(propertyChange.oldValue, propertyChange.resourceLogicalId));
+            this.managedPolicies.addNewFrom(propertyChange.resourceLogicalId, ...this.readManagedPolicies(propertyChange.newValue, propertyChange.resourceLogicalId));
             break;
         }
       }
       readResourceChange(resourceChange) {
         switch (resourceChange.scrutinyType) {
           case service_spec_types_1.ResourceScrutinyType.IdentityPolicyResource:
-            this.statements.addOld(...this.readIdentityPolicyResource(resourceChange.oldProperties));
-            this.statements.addNew(...this.readIdentityPolicyResource(resourceChange.newProperties));
+            this.statements.addOldFrom(resourceChange.resourceLogicalId, ...this.readIdentityPolicyResource(resourceChange.oldProperties));
+            this.statements.addNewFrom(resourceChange.resourceLogicalId, ...this.readIdentityPolicyResource(resourceChange.newProperties));
             break;
           case service_spec_types_1.ResourceScrutinyType.ResourcePolicyResource:
-            this.statements.addOld(...this.readResourcePolicyResource(resourceChange.oldProperties));
-            this.statements.addNew(...this.readResourcePolicyResource(resourceChange.newProperties));
+            this.statements.addOldFrom(resourceChange.resourceLogicalId, ...this.readResourcePolicyResource(resourceChange.oldProperties));
+            this.statements.addNewFrom(resourceChange.resourceLogicalId, ...this.readResourcePolicyResource(resourceChange.newProperties));
             break;
           case service_spec_types_1.ResourceScrutinyType.LambdaPermission:
-            this.statements.addOld(...this.readLambdaStatements(resourceChange.oldProperties));
-            this.statements.addNew(...this.readLambdaStatements(resourceChange.newProperties));
+            this.statements.addOldFrom(resourceChange.resourceLogicalId, ...this.readLambdaStatements(resourceChange.oldProperties));
+            this.statements.addNewFrom(resourceChange.resourceLogicalId, ...this.readLambdaStatements(resourceChange.newProperties));
             break;
           case service_spec_types_1.ResourceScrutinyType.SsoPermissionSet:
             this.ssoPermissionSets.addOld(...this.readSsoPermissionSet(resourceChange.oldProperties, resourceChange.resourceLogicalId));
@@ -352782,20 +352893,20 @@ var require_security_group_changes = __commonJS({
       egress = new diffable_1.DiffableCollection();
       constructor(props) {
         for (const ingressProp of props.ingressRulePropertyChanges) {
-          this.ingress.addOld(...this.readInlineRules(ingressProp.oldValue, ingressProp.resourceLogicalId));
-          this.ingress.addNew(...this.readInlineRules(ingressProp.newValue, ingressProp.resourceLogicalId));
+          this.ingress.addOldFrom(ingressProp.resourceLogicalId, ...this.readInlineRules(ingressProp.oldValue, ingressProp.resourceLogicalId));
+          this.ingress.addNewFrom(ingressProp.resourceLogicalId, ...this.readInlineRules(ingressProp.newValue, ingressProp.resourceLogicalId));
         }
         for (const egressProp of props.egressRulePropertyChanges) {
-          this.egress.addOld(...this.readInlineRules(egressProp.oldValue, egressProp.resourceLogicalId));
-          this.egress.addNew(...this.readInlineRules(egressProp.newValue, egressProp.resourceLogicalId));
+          this.egress.addOldFrom(egressProp.resourceLogicalId, ...this.readInlineRules(egressProp.oldValue, egressProp.resourceLogicalId));
+          this.egress.addNewFrom(egressProp.resourceLogicalId, ...this.readInlineRules(egressProp.newValue, egressProp.resourceLogicalId));
         }
         for (const ingressRes of props.ingressRuleResourceChanges) {
-          this.ingress.addOld(...this.readRuleResource(ingressRes.oldProperties));
-          this.ingress.addNew(...this.readRuleResource(ingressRes.newProperties));
+          this.ingress.addOldFrom(ingressRes.resourceLogicalId, ...this.readRuleResource(ingressRes.oldProperties));
+          this.ingress.addNewFrom(ingressRes.resourceLogicalId, ...this.readRuleResource(ingressRes.newProperties));
         }
         for (const egressRes of props.egressRuleResourceChanges) {
-          this.egress.addOld(...this.readRuleResource(egressRes.oldProperties));
-          this.egress.addNew(...this.readRuleResource(egressRes.newProperties));
+          this.egress.addOldFrom(egressRes.resourceLogicalId, ...this.readRuleResource(egressRes.oldProperties));
+          this.egress.addNewFrom(egressRes.resourceLogicalId, ...this.readRuleResource(egressRes.newProperties));
         }
         this.ingress.calculateDiff();
         this.egress.calculateDiff();
@@ -352805,19 +352916,26 @@ var require_security_group_changes = __commonJS({
       }
       /**
        * Return a summary table of changes
+       *
+       * @param describeSource - how to show the resource that defines a rule, given its logical ID.
+       *   When given, the table has a `Defined in` column with it.
        */
-      summarize() {
+      summarize(describeSource) {
         const ret = [];
-        const header = ["", "Group", "Dir", "Protocol", "Peer"];
+        const header = ["", "Group", "Dir", "Protocol", "Peer", ...(0, util_1.definedInHeader)(describeSource)];
         const inWord = "In";
         const outWord = "Out";
-        const renderRule = (plusMin, inOut) => (rule) => [
-          plusMin,
-          rule.groupId,
-          inOut,
-          rule.describeProtocol(),
-          rule.describePeer()
-        ].map((s6) => plusMin === "+" ? chalk_1.default.green(s6) : chalk_1.default.red(s6));
+        const renderRule = (plusMin, inOut) => (rule) => {
+          const logicalId = (inOut === inWord ? this.ingress : this.egress).sourceOf(rule);
+          return [
+            plusMin,
+            rule.groupId,
+            inOut,
+            rule.describeProtocol(),
+            rule.describePeer(),
+            ...(0, util_1.definedIn)(logicalId, describeSource)
+          ].map((s6) => plusMin === "+" ? chalk_1.default.green(s6) : chalk_1.default.red(s6));
+        };
         ret.push(...this.ingress.additions.map(renderRule("+", inWord)));
         ret.push(...this.egress.additions.map(renderRule("+", outWord)));
         ret.push(...this.ingress.removals.map(renderRule("-", inWord)));
@@ -360871,6 +360989,7 @@ var require_format = __commonJS({
     exports2.Formatter = void 0;
     exports2.formatDifferences = formatDifferences;
     exports2.formatSecurityChanges = formatSecurityChanges;
+    exports2.resourceReferencePath = resourceReferencePath;
     var util_1 = require("util");
     var chalk_1 = __importDefault2(require_source());
     var util_2 = require_util13();
@@ -360991,7 +361110,7 @@ var require_format = __commonJS({
         const message = [
           this.formatResourcePrefix(diff2),
           this.formatValue(resourceType, chalk_1.default.cyan),
-          this.formatLogicalId(logicalId),
+          this.formatResourceReference(logicalId),
           this.formatImpact(diff2.changeImpact),
           this.formatMove(diff2.move)
         ].filter(Boolean).join(" ");
@@ -361151,7 +361270,7 @@ var require_format = __commonJS({
        * and resource metadata, and we combine all sources into a single map.
        */
       readConstructPathsFrom(templateDiff) {
-        for (const [logicalId, resourceDiff] of Object.entries(templateDiff.resources)) {
+        for (const [logicalId, resourceDiff] of Object.entries(templateDiff.resources.changes)) {
           if (!resourceDiff) {
             continue;
           }
@@ -361172,6 +361291,28 @@ var require_format = __commonJS({
         }
         return logicalId;
       }
+      /**
+       * Format a resource as its construct path, starting with the stack, followed by its logical ID
+       *
+       * The path leaves out a trailing `Resource` or `Default` component, so that it can be copied
+       * to select the resource.
+       */
+      formatResourceReference(logicalId) {
+        const path14 = this.resourceReferencePath(logicalId);
+        return path14 ? `${path14} ${chalk_1.default.gray(logicalId)}` : logicalId;
+      }
+      /**
+       * The construct path of a resource, starting with the stack and without a trailing `Resource` or `Default`
+       * component, so that it can be copied to select the resource
+       */
+      resourceReferencePath(logicalId) {
+        const path14 = this.logicalToPathMap[logicalId];
+        return path14 ? resourceReferencePath(path14) : void 0;
+      }
+      /**
+       * Show the resource that defines a security change: its construct path if known, or else its logical ID
+       */
+      describeSource = (logicalId) => this.resourceReferencePath(logicalId) ?? logicalId;
       normalizedLogicalIdPath(logicalId) {
         const path14 = this.logicalToPathMap[logicalId];
         return path14 ? normalizePath(path14) : void 0;
@@ -361199,11 +361340,11 @@ var require_format = __commonJS({
         }
         if (changes.statements.hasChanges) {
           this.printSectionHeader("IAM Statement Changes");
-          this.print((0, format_table_1.formatTable)(this.deepSubstituteBracedLogicalIds(changes.summarizeStatements()), this.stream.columns));
+          this.print((0, format_table_1.formatTable)(this.deepSubstituteBracedLogicalIds(changes.summarizeStatements(this.describeSource)), this.stream.columns));
         }
         if (changes.managedPolicies.hasChanges) {
           this.printSectionHeader("IAM Policy Changes");
-          this.print((0, format_table_1.formatTable)(this.deepSubstituteBracedLogicalIds(changes.summarizeManagedPolicies()), this.stream.columns));
+          this.print((0, format_table_1.formatTable)(this.deepSubstituteBracedLogicalIds(changes.summarizeManagedPolicies(this.describeSource)), this.stream.columns));
         }
         if (changes.ssoPermissionSets.hasChanges || changes.ssoInstanceACAConfigs.hasChanges || changes.ssoAssignments.hasChanges) {
           this.printSectionHeader("IAM Identity Center Changes");
@@ -361223,7 +361364,7 @@ var require_format = __commonJS({
           return;
         }
         this.printSectionHeader("Security Group Changes");
-        this.print((0, format_table_1.formatTable)(this.deepSubstituteBracedLogicalIds(changes.summarize()), this.stream.columns));
+        this.print((0, format_table_1.formatTable)(this.deepSubstituteBracedLogicalIds(changes.summarize(this.describeSource)), this.stream.columns));
       }
       deepSubstituteBracedLogicalIds(rows) {
         return rows.map((row) => row.map(this.substituteBracedLogicalIds.bind(this)));
@@ -361278,6 +361419,10 @@ var require_format = __commonJS({
         }
         return indent;
       }
+    }
+    function resourceReferencePath(constructPath) {
+      const parts = constructPath.replace(/^\//, "").split("/");
+      return (parts.length > 2 && ["Resource", "Default"].includes(parts[parts.length - 1]) ? parts.slice(0, -1) : parts).join("/");
     }
   }
 });
@@ -363367,7 +363512,9 @@ var require_evaluate_cloudformation_template = __commonJS({
               }
             });
           }
-          async "Fn::ImportValue"(name) {
+          async "Fn::ImportValue"(nameExpression) {
+            const name = await self2.evaluateCfnExpression(nameExpression);
+            assertEvaluatesToString("Fn::ImportValue", name);
             const exported = await self2.lookupExport.lookupExport(name);
             if (!exported) {
               throw new CfnEvaluationException(`Export '${name}' could not be found for evaluation`);
@@ -363955,7 +364102,8 @@ var require_nested_stack_helpers = __commonJS({
     var stack_helpers_1 = require_stack_helpers();
     var util_1 = require_util10();
     async function loadCurrentTemplateWithNestedStacks(rootStackArtifact, sdk, retrieveProcessedTemplate = false) {
-      const deployedRootTemplate = await loadCurrentTemplate(rootStackArtifact, sdk, retrieveProcessedTemplate);
+      const rootStack = await stack_helpers_1.CloudFormationStack.lookup(sdk.cloudFormation(), rootStackArtifact.stackName, retrieveProcessedTemplate);
+      const deployedRootTemplate = await rootStack.template();
       const nestedStacks = await loadNestedStacks(rootStackArtifact, sdk, {
         generatedTemplate: rootStackArtifact.template,
         deployedTemplate: deployedRootTemplate,
@@ -363963,8 +364111,12 @@ var require_nested_stack_helpers = __commonJS({
       });
       return {
         deployedRootTemplate,
-        nestedStacks
+        nestedStacks,
+        deployedStackProperties: hasBeenDeployed(rootStack) ? { terminationProtection: !!rootStack.terminationProtection } : void 0
       };
+    }
+    function hasBeenDeployed(stack) {
+      return stack.exists && !stack.stackStatus.isReviewInProgress;
     }
     async function loadCurrentTemplate(stackArtifact, sdk, retrieveProcessedTemplate = false) {
       return loadCurrentStackTemplate(stackArtifact.stackName, sdk, retrieveProcessedTemplate);
@@ -364132,6 +364284,8 @@ var require_changeset_error_fetcher = __commonJS({
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.ChangeSetResourceErrorFetcher = void 0;
+    exports2.describeEventsUnavailableAdvice = describeEventsUnavailableAdvice;
+    exports2.resourceErrorFromOperationEvent = resourceErrorFromOperationEvent;
     var ChangeSetResourceErrorFetcher = class {
       sdk;
       envResources;
@@ -364172,27 +364326,15 @@ var require_changeset_error_fetcher = __commonJS({
         try {
           operationEvents = await this.getFailedEvents(stackName, changeSetName);
         } catch (error3) {
-          let currentVersion = void 0;
-          try {
-            currentVersion = (await this.envResources?.lookupToolkit())?.version;
-          } catch (e9) {
-          }
           return {
             type: "could-not-check",
-            message: `Could not retrieve additional details about change set creation errors (${error3}). Make sure you have permissions to call the DescribeEvents API, or re-bootstrap your environment by running 'cdk bootstrap' to update the Bootstrap CDK Toolkit stack. Bootstrap toolkit stack version 30 or later is needed; current version: ${currentVersion ?? "unknown"}.`
+            message: `Could not retrieve additional details about change set creation errors (${error3}). ${await describeEventsUnavailableAdvice(this.envResources)}`
           };
         }
         return {
           type: "resource-errors",
-          errors: operationEvents.map((ev) => ({
-            eventType: ev.EventType ?? "",
-            logicalId: ev.LogicalResourceId ?? "",
-            message: ev.ValidationStatusReason ?? "",
-            physicalId: ev.PhysicalResourceId ? ev.PhysicalResourceId : void 0,
-            validationName: ev.ValidationName ?? "",
-            documentPath: ev.ValidationPath ?? "",
-            resourceType: ev.ResourceType
-          }))
+          errors: operationEvents.filter((ev) => ev.ValidationFailureMode !== "WARN").map(resourceErrorFromOperationEvent),
+          warnings: operationEvents.filter((ev) => ev.ValidationFailureMode === "WARN").map(resourceErrorFromOperationEvent)
         };
       }
       async getFailedEvents(stackName, changeSetName) {
@@ -364206,6 +364348,25 @@ var require_changeset_error_fetcher = __commonJS({
       }
     };
     exports2.ChangeSetResourceErrorFetcher = ChangeSetResourceErrorFetcher;
+    async function describeEventsUnavailableAdvice(envResources) {
+      let currentVersion = void 0;
+      try {
+        currentVersion = (await envResources?.lookupToolkit())?.version;
+      } catch (e9) {
+      }
+      return `Make sure you have permissions to call the DescribeEvents API, or re-bootstrap your environment by running 'cdk bootstrap' to update the Bootstrap CDK Toolkit stack. Bootstrap toolkit stack version 30 or later is needed; current version: ${currentVersion ?? "unknown"}.`;
+    }
+    function resourceErrorFromOperationEvent(ev) {
+      return {
+        eventType: ev.EventType ?? "",
+        logicalId: ev.LogicalResourceId ?? "",
+        message: ev.ValidationStatusReason ?? "",
+        physicalId: ev.PhysicalResourceId ? ev.PhysicalResourceId : void 0,
+        validationName: ev.ValidationName ?? "",
+        documentPath: ev.ValidationPath ?? "",
+        resourceType: ev.ResourceType
+      };
+    }
   }
 });
 
@@ -364813,14 +364974,14 @@ var require_diagnosis = __commonJS({
       /**
        * No problem was found with the stack.
        */
-      static noProblem() {
-        return new _Diagnosis({ type: "no-problem" });
+      static noProblem(warnings) {
+        return new _Diagnosis({ type: "no-problem", ...warningsField(warnings) });
       }
       /**
        * A problem was found with the stack.
        */
-      static problem(detectedBy, problems) {
-        return new _Diagnosis({ type: "problem", detectedBy, problems });
+      static problem(detectedBy, problems, warnings) {
+        return new _Diagnosis({ type: "problem", detectedBy, problems, ...warningsField(warnings) });
       }
       /**
        * Diagnosing the stack itself failed, so we cannot say whether there is a problem.
@@ -364836,9 +364997,17 @@ var require_diagnosis = __commonJS({
       }
       /**
        * Whether this diagnosis represents a healthy stack.
+       *
+       * Stacks with warnings (and no errors) will also have this designation.
        */
       get isNoProblem() {
         return this.result.type === "no-problem";
+      }
+      /**
+       * The findings that do not cause failed operations.
+       */
+      get warnings() {
+        return this.result.warnings ?? [];
       }
       /**
        * Throw a `DeploymentError` describing the diagnosis, unless there is no problem.
@@ -364872,6 +365041,9 @@ var require_diagnosis = __commonJS({
       }
     };
     exports2.Diagnosis = Diagnosis;
+    function warningsField(warnings) {
+      return warnings?.length ? { warnings } : {};
+    }
   }
 });
 
@@ -365450,8 +365622,42 @@ var require_stack_diagnoser = __commonJS({
           stackArn: stack.StackId,
           initialPollRange: stack_events_1.PollRange.mostRecentDeploymentAttempt()
         });
-        await poller.poll();
+        const polled = await poller.poll();
+        const validationFailed = polled.find((e9) => e9.event.DetailedStatus === client_cloudformation_1.DetailedStatus.VALIDATION_FAILED && e9.event.OperationId);
+        if (poller.errors.isEmpty() && validationFailed) {
+          const failedStackId = validationFailed.event.StackId ?? stack.StackId ?? "";
+          const validationErrors = await this.fetchOperationValidationErrors(failedStackId, validationFailed.event.OperationId);
+          if (validationErrors.length > 0) {
+            const parentLogicalIds = validationFailed.parentStackLogicalIds;
+            const resourceErrors = validationErrors.map((e9) => resourceErrorFromEarlyValidationError(failedStackId, parentLogicalIds, e9));
+            return diagnosis_1.Diagnosis.problem({
+              type: "deployment",
+              stackStatus: stack.StackStatus ?? "",
+              statusReason: stack.StackStatusReason ?? ""
+            }, await this.enhanceErrors(resourceErrors));
+          }
+        }
         return this.diagnoseFromErrorCollection(poller.errors, stack, false, { rollbackEnabled: this.rollbackEnabled });
+      }
+      /**
+       * Fetch the validation errors of a failed stack operation, via `DescribeEvents`
+       *
+       * Best effort: if the API call fails (for example for lack of permissions), warn and
+       * return an empty list so the caller falls back to the generic error.
+       */
+      async fetchOperationValidationErrors(stackId, operationId) {
+        try {
+          const events2 = await this.cfn.paginatedDescribeEvents({
+            StackName: stackId,
+            OperationId: operationId,
+            Filters: { FailedEvents: true }
+          });
+          return events2.filter((ev) => ev.EventType === "VALIDATION_ERROR").map(changeset_error_fetcher_1.resourceErrorFromOperationEvent);
+        } catch (e9) {
+          const advice = await (0, changeset_error_fetcher_1.describeEventsUnavailableAdvice)(this.props.envResources);
+          await this.props.ioHelper.defaults.warn(`Could not retrieve additional details about the validation failure (${e9.message}). ${advice}`);
+          return [];
+        }
       }
       async _diagnoseChangeSetFailureFromStackName(stack) {
         const cs = (await this.cfn.listChangeSets({
@@ -365487,9 +365693,37 @@ var require_stack_diagnoser = __commonJS({
         }
         return diagnosis;
       }
+      /**
+       * Fetch the early validation warnings of a change set that was created successfully.
+       *
+       * An early validation whose failure mode is `WARN` will not cause changeset creation to fail. The only
+       * way to tell a changeset has warnings is to check `DescribeEvents` for any WARN level issues.
+       *
+       * Best-effort: if we fail to get access to the warnings, will report the issue at debug level since
+       * missing warnings should not cause an otherwise health stack to fail.
+       */
+      async _checkForChangeSetWarnings(changeSet) {
+        try {
+          const ev = await new changeset_error_fetcher_1.ChangeSetResourceErrorFetcher(this.props.sdk, this.props.envResources).fetchDetailsStructured(changeSet.ChangeSetName, changeSet.StackName);
+          if (ev.type === "could-not-check") {
+            await this.props.ioHelper.defaults.debug(ev.message);
+            return [];
+          }
+          return await this.tracedChangeSetIssues(changeSet, ev.warnings);
+        } catch (e9) {
+          await this.props.ioHelper.defaults.debug(`Could not check change set ${changeSet.ChangeSetName} for early validation warnings: ${e9.message}`);
+          return [];
+        }
+      }
+      /**
+       * Turn change set issues (either errors or warnings) into source-traced resource errors.
+       */
+      async tracedChangeSetIssues(changeSet, issues) {
+        return this.enhanceErrors(issues.map((i9) => resourceErrorFromEarlyValidationError(changeSet.StackId ?? "", this.parentStackLogicalIds, i9)));
+      }
       async _diagnoseChangeSetProblems(changeSet) {
         if (changeSet.Status !== client_cloudformation_1.ChangeSetStatus.FAILED) {
-          return diagnosis_1.Diagnosis.noProblem();
+          return changeSet.Status === "CREATE_COMPLETE" ? diagnosis_1.Diagnosis.noProblem(await this._checkForChangeSetWarnings(changeSet)) : diagnosis_1.Diagnosis.noProblem();
         }
         if (changeSetHasNoChanges(changeSet)) {
           return diagnosis_1.Diagnosis.noProblem();
@@ -365530,7 +365764,7 @@ var require_stack_diagnoser = __commonJS({
       async _reportChangeSetFailureFromEvents(changeSet, detectedBy) {
         const ev = await new changeset_error_fetcher_1.ChangeSetResourceErrorFetcher(this.props.sdk, this.props.envResources).fetchDetailsStructured(changeSet.ChangeSetName, changeSet.StackName);
         if (ev.type === "resource-errors" && ev.errors.length > 0) {
-          return diagnosis_1.Diagnosis.problem(detectedBy, await this.enhanceErrors(ev.errors.map((e9) => resourceErrorFromEarlyValidationError(changeSet.StackId ?? "", this.parentStackLogicalIds, e9))));
+          return diagnosis_1.Diagnosis.problem(detectedBy, await this.tracedChangeSetIssues(changeSet, ev.errors), await this.tracedChangeSetIssues(changeSet, ev.warnings));
         }
         if (ev.type === "could-not-check") {
           await this.props.ioHelper.defaults.warn(ev.message);
@@ -367544,11 +367778,10 @@ var require_prepare_source = __commonJS({
         }
       };
     }
-    function writeContextToEnv(env3, context5, completeness) {
+    function writeContextToEnv(env3, context5, mode) {
       let contextOverflowLocation = null;
-      const envVariableSizeLimit = os7.platform() === "win32" ? 32760 : 131072;
-      const completeEnv = { ...completeness === "add-process-env-later" ? process.env : {}, ...env3 };
-      const [smallContext, overflow2] = (0, util_1.splitBySize)(context5, (0, environment_1.spaceAvailableForContext)(completeEnv, envVariableSizeLimit));
+      const envVariableSizeLimit = os7.platform() === "win32" ? mode === "shell" ? 8191 : 32760 : 131072;
+      const [smallContext, overflow2] = (0, util_1.splitBySize)(context5, (0, environment_1.spaceAvailableForContext)(envVariableSizeLimit));
       env3[cxapi.CONTEXT_ENV] = JSON.stringify(smallContext);
       if (Object.keys(overflow2 ?? {}).length > 0) {
         const contextDir = fs10.mkdtempSync(path14.join(os7.tmpdir(), "cdk-context"));
@@ -367606,6 +367839,7 @@ var require_prepare_source = __commonJS({
       }
     }
     function settingsFromSynthOptions(synthOpts = {}, how) {
+      const { bundlingForStacks, ...otherOpts } = synthOpts;
       return new settings_1.Settings({
         ...how === "withDefaults" ? {
           debug: false,
@@ -367615,7 +367849,9 @@ var require_prepare_source = __commonJS({
           assetStaging: true,
           validation: true
         } : {},
-        ...synthOpts
+        ...otherOpts,
+        // The setting that turns into context is called 'bundlingStacks' (like in cdk.json), and is always a list
+        ...bundlingForStacks !== void 0 ? { bundlingStacks: Array.isArray(bundlingForStacks) ? bundlingForStacks : [bundlingForStacks] } : {}
       }, true);
     }
     function parametersFromSynthOptions(synthOptions) {
@@ -367809,6 +368045,7 @@ var require_source_builder = __commonJS({
           outdir: props.outdir ? path14.resolve(props.outdir) : void 0,
           resolveDefaultEnvironment: props.resolveDefaultEnvironment,
           synthParameters: synthParams,
+          contextEnvMode: "process",
           baseEnv: {},
           disposeOutdir: props.disposeOutdir,
           performSynth: async ({ execution, fullContext, env: env3, abort, ioHelper }) => {
@@ -367927,9 +368164,8 @@ var require_source_builder = __commonJS({
           lookups: props.lookups,
           resolveDefaultEnvironment: props.resolveDefaultEnvironment,
           synthParameters: synthParams,
+          contextEnvMode: "shell",
           baseEnv: {
-            // Need to start with full env of `writeContextToEnv` will not be able to do the size
-            // calculation correctly.
             ...process.env,
             // User gave us something
             ...props.env
@@ -367974,9 +368210,8 @@ var require_source_builder = __commonJS({
           lookups: props.lookups,
           resolveDefaultEnvironment: props.resolveDefaultEnvironment,
           synthParameters,
+          contextEnvMode: "shell",
           baseEnv: {
-            // Need to start with full env of `writeContextToEnv` will not be able to do the size
-            // calculation correctly.
             ...process.env,
             // User gave us something
             ...props.env
@@ -368021,7 +368256,7 @@ var require_source_builder = __commonJS({
                 // Environment variables derived from settings
                 ...options.synthParameters.env
               });
-              const cleanupContextOverflow = (0, prepare_source_1.writeContextToEnv)(env3, fullContext, "env-is-complete");
+              const cleanupContextOverflow = (0, prepare_source_1.writeContextToEnv)(env3, fullContext, options.contextEnvMode);
               try {
                 const asm = await options.performSynth({
                   execution,
@@ -369743,13 +369978,20 @@ var require_diff9 = __commonJS({
   "node_modules/@aws-cdk/toolkit-lib/lib/payloads/diff.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.PermissionChangeType = void 0;
+    exports2.AnyChangeApprovalReason = exports2.PermissionChangeType = void 0;
     var PermissionChangeType;
     (function(PermissionChangeType2) {
       PermissionChangeType2["NONE"] = "none";
       PermissionChangeType2["BROADENING"] = "broadening";
       PermissionChangeType2["NON_BROADENING"] = "non-broadening";
     })(PermissionChangeType || (exports2.PermissionChangeType = PermissionChangeType = {}));
+    var AnyChangeApprovalReason;
+    (function(AnyChangeApprovalReason2) {
+      AnyChangeApprovalReason2["NO_CHANGE_SET"] = "no-change-set";
+      AnyChangeApprovalReason2["NESTED_STACKS"] = "nested-stacks";
+      AnyChangeApprovalReason2["OTHER_CHANGES"] = "other-changes";
+      AnyChangeApprovalReason2["CHANGE_SET_CHANGES"] = "change-set-changes";
+    })(AnyChangeApprovalReason || (exports2.AnyChangeApprovalReason = AnyChangeApprovalReason = {}));
   }
 });
 
@@ -370152,6 +370394,19 @@ var require_ecs_services = __commonJS({
       if (object.ProxyConfiguration?.ProxyConfigurationProperties !== void 0) {
         object.ProxyConfiguration.properties = object.ProxyConfiguration.ProxyConfigurationProperties;
         delete object.ProxyConfiguration.ProxyConfigurationProperties;
+      }
+      for (const volume of Array.isArray(object.Volumes) ? object.Volumes : []) {
+        renameProperty(volume, "EFSVolumeConfiguration", "efsVolumeConfiguration");
+        renameProperty(volume.efsVolumeConfiguration, "FilesystemId", "fileSystemId");
+        renameProperty(volume.efsVolumeConfiguration?.AuthorizationConfig, "IAM", "iam");
+        renameProperty(volume, "FSxWindowsFileServerVolumeConfiguration", "fsxWindowsFileServerVolumeConfiguration");
+        renameProperty(volume, "S3FilesVolumeConfiguration", "s3filesVolumeConfiguration");
+      }
+    }
+    function renameProperty(object, from, to) {
+      if (object?.[from] !== void 0) {
+        object[to] = object[from];
+        delete object[from];
       }
     }
     async function prepareTaskDefinitionChange(evaluateCfnTemplate, logicalId, change) {
@@ -371465,6 +371720,8 @@ var require_deploy_stack = __commonJS({
             noOp: true,
             outputs: this.cloudFormationStack.outputs,
             stackArn: changeSetDescription.StackId,
+            // Deleted by `Deployments.prepareStack`
+            changeSet: !execute && this.options.willExecuteChangeSet ? changeSetDescription : void 0,
             deleteFailures: [],
             stabilizingResources: []
           };
@@ -372050,9 +372307,10 @@ var require_deployments = __commonJS({
         if (result.type !== "did-deploy-stack") {
           return void 0;
         }
-        if (result.noOp && options.willExecuteChangeSet) {
+        if (result.noOp && result.changeSet && options.willExecuteChangeSet) {
           const changeSetName = options.deploymentMethod.changeSetName ?? deployment_method_1.DEFAULT_DEPLOY_CHANGE_SET_NAME;
           await this.cleanupChangeSet(options.stack, changeSetName, options.stackEventPollingInterval);
+          return { ...result, changeSet: void 0 };
         }
         return result;
       }
@@ -372367,6 +372625,71 @@ var require_deployments2 = __commonJS({
   }
 });
 
+// node_modules/@aws-cdk/toolkit-lib/lib/api/diff/destructive-changes.js
+var require_destructive_changes = __commonJS({
+  "node_modules/@aws-cdk/toolkit-lib/lib/api/diff/destructive-changes.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.findDestructiveChanges = findDestructiveChanges;
+    exports2.formatDestructiveChange = formatDestructiveChange;
+    exports2.describeDestructiveImpact = describeDestructiveImpact;
+    var cloudformation_diff_1 = require_lib18();
+    var IGNORED_RESOURCE_TYPES = /* @__PURE__ */ new Set([
+      "AWS::CDK::Metadata"
+    ]);
+    var PATH_METADATA_KEY = "aws:cdk:path";
+    var DESTRUCTIVE_IMPACTS = /* @__PURE__ */ new Set([
+      cloudformation_diff_1.ResourceImpact.WILL_REPLACE,
+      cloudformation_diff_1.ResourceImpact.MAY_REPLACE,
+      cloudformation_diff_1.ResourceImpact.WILL_DESTROY,
+      cloudformation_diff_1.ResourceImpact.WILL_ORPHAN
+    ]);
+    function findDestructiveChanges(templateDiffs, constructPaths = {}) {
+      const changes = [];
+      for (const [stackName, templateDiff] of Object.entries(templateDiffs)) {
+        templateDiff.resources.forEachDifference((logicalId, change) => {
+          const resourceType = change.oldResourceType ?? change.newResourceType;
+          const constructPath = constructPaths[stackName]?.[logicalId] ?? change.newValue?.Metadata?.[PATH_METADATA_KEY] ?? change.oldValue?.Metadata?.[PATH_METADATA_KEY];
+          if (resourceType && IGNORED_RESOURCE_TYPES.has(resourceType)) {
+            return;
+          }
+          if (DESTRUCTIVE_IMPACTS.has(change.changeImpact)) {
+            changes.push({
+              stackName,
+              logicalId,
+              resourceType,
+              ...constructPath ? { constructPath } : {},
+              impact: change.changeImpact,
+              ...change.move ? { move: change.move } : {}
+            });
+          }
+        });
+      }
+      return changes;
+    }
+    function formatDestructiveChange(change) {
+      const resourceType = change.resourceType ? `${change.resourceType} ` : "";
+      const constructPath = change.constructPath ? `${(0, cloudformation_diff_1.resourceReferencePath)(change.constructPath)} ` : "";
+      const move = change.move ? ` (moved to ${change.move.stackName}.${change.move.resourceLogicalId}, run 'cdk refactor' to keep it)` : "";
+      return `${change.stackName}: ${resourceType}${constructPath}${change.logicalId} ${describeDestructiveImpact(change.impact)}${move}`;
+    }
+    function describeDestructiveImpact(impact) {
+      switch (impact) {
+        case cloudformation_diff_1.ResourceImpact.WILL_REPLACE:
+          return "will be replaced";
+        case cloudformation_diff_1.ResourceImpact.MAY_REPLACE:
+          return "may be replaced";
+        case cloudformation_diff_1.ResourceImpact.WILL_DESTROY:
+          return "will be destroyed";
+        case cloudformation_diff_1.ResourceImpact.WILL_ORPHAN:
+          return "will be orphaned";
+        default:
+          return impact;
+      }
+    }
+  }
+});
+
 // node_modules/@aws-cdk/toolkit-lib/lib/api/streams.js
 var require_streams = __commonJS({
   "node_modules/@aws-cdk/toolkit-lib/lib/api/streams.js"(exports2) {
@@ -372452,6 +372775,7 @@ var require_diff_formatter = __commonJS({
     var cxapi = __importStar2(require_lib4());
     var cloudformation_diff_1 = require_lib18();
     var chalk_1 = __importDefault2(require_source());
+    var destructive_changes_1 = require_destructive_changes();
     var payloads_1 = require_payloads();
     var logical_id_map_1 = require_logical_id_map();
     var streams_1 = require_streams();
@@ -372475,8 +372799,29 @@ var require_diff_formatter = __commonJS({
        * Construct paths of the resources in each formatted stack, indexed by stack name and then by logical ID.
        */
       paths = /* @__PURE__ */ new Map();
+      /**
+       * The change sets that the diffs were made with, indexed by stack name.
+       */
+      changeSets = /* @__PURE__ */ new Map();
+      allowChange;
+      /**
+       * Diffs without the changes allowed for a check, indexed by the diff they were made from and by check.
+       *
+       * `formatStackDiff()` leaves CDK metadata out of a diff by replacing its collections, so the collections
+       * a result was made from are kept, to make it again when they changed.
+       */
+      checked = /* @__PURE__ */ new WeakMap();
+      /**
+       * The checks and stacks whose allowed changes were reported, so that each change is only reported once.
+       */
+      reported = /* @__PURE__ */ new Set();
+      /**
+       * Changes that were left out of each check.
+       */
+      allowed = /* @__PURE__ */ new Map();
       constructor(props) {
         this.templateInfo = props.templateInfo;
+        this.allowChange = props.allowChange;
         this.stackName = props.templateInfo.newTemplate.displayName ?? props.templateInfo.newTemplate.stackName;
         this.isImport = props.templateInfo.isImport ?? false;
         this.mappings = props.templateInfo.mappings ?? {};
@@ -372505,6 +372850,108 @@ var require_diff_formatter = __commonJS({
         return Object.fromEntries(this.paths);
       }
       /**
+       * The diffs as shown to the user by `formatStackDiff()`, without the changes that are allowed for the given check.
+       *
+       * Call `formatStackDiff()` first, which decides what is shown.
+       */
+      diffsForCheck(check) {
+        return Object.fromEntries(Object.entries(this.displayedDiffs).map(([stackName, diff2]) => [stackName, this.checkedDiff(diff2, stackName, this.paths.get(stackName) ?? {}, check)]));
+      }
+      /**
+       * The changes that were left out of the given check because of `allowChange`, in the order they were found.
+       */
+      allowedChanges(check) {
+        return this.allowed.get(check) ?? [];
+      }
+      /**
+       * What the checks find after the changes that `allowChange` allows for each check are left out
+       *
+       * Call `formatStackDiff()` first, which decides what is shown, and pass its output.
+       */
+      checkResults(stackDiff) {
+        const permissionChanges = this.formatSecurityDiff().checkedPermissionChangeType;
+        const destructiveChanges = (0, destructive_changes_1.findDestructiveChanges)(this.diffsForCheck("destructive"), this.constructPaths);
+        return {
+          hasChanges: stackDiff.numStacksWithCheckedChanges > 0,
+          permissionChanges,
+          destructiveChanges,
+          allowedChanges: {
+            anyChange: this.allowedChanges("any-change"),
+            broadening: this.allowedChanges("broadening"),
+            destructive: this.allowedChanges("destructive")
+          }
+        };
+      }
+      /**
+       * What the checks find for a deployment of the stack, after the changes that `allowChange` allows are left out
+       *
+       * Any update needs approval for the `any-change` check, even one that the diff does not show, such as a new parameter
+       * value. So with values for that check, the deployment only has no changes when it has a change set and every change
+       * in it is allowed, and the diff has nothing else (such as changed outputs). Nested stacks have their own change sets,
+       * which are not read, so a stack with nested stacks (or whose nested stacks were not read) always has changes.
+       *
+       * Call `formatStackDiff()` first, which decides what is shown, and pass its output.
+       */
+      checkDeployResults(stackDiff) {
+        const results = this.checkResults(stackDiff);
+        if (!this.allowChange?.appliesTo("any-change")) {
+          return { ...results, hasChanges: true };
+        }
+        const hasChangesReason = this.anyChangeApprovalReason(results.hasChanges);
+        return { ...results, hasChanges: hasChangesReason !== void 0, hasChangesReason };
+      }
+      /**
+       * Why a deployment needs approval for the `any-change` check, although some changes are allowed, if it does
+       */
+      anyChangeApprovalReason(diffHasChanges) {
+        const changeSet = this.templateInfo.changeSet;
+        const nestedStacks = this.templateInfo.nestedStacks;
+        if (!changeSet) {
+          return payloads_1.AnyChangeApprovalReason.NO_CHANGE_SET;
+        }
+        const hasNestedStackResources = [this.templateInfo.oldTemplate, this.templateInfo.newTemplate.template].some((template) => Object.values(template?.Resources ?? {}).some((r9) => r9?.Type === "AWS::CloudFormation::Stack" || r9?.Type === "AWS::Serverless::Application"));
+        if (!nestedStacks || Object.keys(nestedStacks).length > 0 || hasNestedStackResources) {
+          return payloads_1.AnyChangeApprovalReason.NESTED_STACKS;
+        }
+        if (diffHasChanges) {
+          return payloads_1.AnyChangeApprovalReason.OTHER_CHANGES;
+        }
+        const assetProperties = Object.fromEntries(Object.entries(this.templateInfo.newTemplate.template?.Resources ?? {}).flatMap(([logicalId, resource]) => {
+          const assetProperty = resource?.Metadata?.["aws:asset:property"];
+          return typeof assetProperty === "string" ? [[logicalId, assetProperty]] : [];
+        }));
+        if (!this.allowChange.isChangeSetAllowed(changeSet, "any-change", this.paths.get(this.stackName) ?? {}, assetProperties)) {
+          return payloads_1.AnyChangeApprovalReason.CHANGE_SET_CHANGES;
+        }
+        return void 0;
+      }
+      /**
+       * Leave the changes that are allowed for a check out of a stack diff. Results are cached by diff and check.
+       *
+       * The same stack can be checked with different diffs, for example the security diff uses the diff before changes
+       * that are likely mangled characters are left out. The allowed changes of a stack are only reported once per check.
+       */
+      checkedDiff(diff2, stackName, constructPaths, check) {
+        if (!this.allowChange || this.allowChange.isEmpty) {
+          return diff2;
+        }
+        const cache10 = this.checked.get(diff2) ?? /* @__PURE__ */ new Map();
+        this.checked.set(diff2, cache10);
+        const from = [diff2.resources, diff2.unknown];
+        const cached = cache10.get(check);
+        if (cached && cached.from.every((collection, i9) => collection === from[i9])) {
+          return cached.diff;
+        }
+        const result = this.allowChange.apply(diff2, stackName, constructPaths, check, this.changeSets.get(stackName));
+        cache10.set(check, { from, diff: result.diff });
+        const key = `${check}\0${stackName}`;
+        if (!this.reported.has(key)) {
+          this.reported.add(key);
+          this.allowed.set(check, [...this.allowedChanges(check), ...result.allowed]);
+        }
+        return result.diff;
+      }
+      /**
        * Compute the diff for a single stack. Results are cached by stack name.
        *
        * @param stackName - The name to cache the diff under
@@ -372516,6 +372963,9 @@ var require_diff_formatter = __commonJS({
       computeDiff(stackName, oldTemplate, newTemplate, changeSet, mappings) {
         if (!this.cache.has(stackName)) {
           const templateDiff = (0, cloudformation_diff_1.fullDiff)(oldTemplate, newTemplate, changeSet, this.isImport);
+          if (changeSet) {
+            this.changeSets.set(stackName, changeSet);
+          }
           annotateMoves(templateDiff, stackName, mappings);
           this.cache.set(stackName, templateDiff);
         }
@@ -372531,6 +372981,7 @@ var require_diff_formatter = __commonJS({
           ...logicalIdMap
         };
         this.paths.set(stackName, pathMap);
+        this.allowChange?.recordResources([oldTemplate, newTemplate], pathMap);
         return pathMap;
       }
       /**
@@ -372545,19 +372996,32 @@ var require_diff_formatter = __commonJS({
           changeSet: this.templateInfo.changeSet,
           mappings: this.mappings,
           logicalIdMap: (0, logical_id_map_1.buildLogicalToPathMap)(this.templateInfo.newTemplate).toPath,
-          environmentString: this.environmentString
+          environmentString: this.environmentString,
+          terminationProtectionChange: this.terminationProtectionChange()
         }, options);
       }
+      /**
+       * The change in termination protection of the root stack, if there is one
+       */
+      terminationProtectionChange() {
+        const oldValue = this.templateInfo.deployedStackProperties?.terminationProtection;
+        const newValue = this.templateInfo.newTemplate.terminationProtection ?? false;
+        if (oldValue === void 0 || oldValue === newValue) {
+          return void 0;
+        }
+        return new cloudformation_diff_1.Difference(oldValue, newValue);
+      }
       formatStackDiffHelper(params, options = {}) {
-        const { oldTemplate, newTemplate, stackName, nestedStacks, changeSet, mappings, logicalIdMap, environmentString } = params;
+        const { oldTemplate, newTemplate, stackName, nestedStacks, changeSet, mappings, logicalIdMap, environmentString, terminationProtectionChange } = params;
         const diff2 = this.computeDiff(stackName, oldTemplate, newTemplate, changeSet, mappings);
         const pathMap = this.recordPaths(stackName, oldTemplate, newTemplate, logicalIdMap);
         const stream2 = new streams_1.StringWriteStream();
         let numStacksWithChanges = 0;
+        let numStacksWithCheckedChanges = 0;
         let formattedDiff = "";
         let filteredChangesCount = 0;
         try {
-          if (stackName && (!options.quiet || !diff2.isEmpty)) {
+          if (stackName && (!options.quiet || !diff2.isEmpty || terminationProtectionChange)) {
             stream2.write((0, node_util_1.format)(`Stack ${chalk_1.default.bold(stackName)}${formatEnvironment(environmentString)}
 `));
           }
@@ -372580,13 +373044,27 @@ var require_diff_formatter = __commonJS({
             obscureDiff(activeDiff);
           }
           const metadataWasFiltered = diffWasNonEmpty && activeDiff.isEmpty;
-          if (!activeDiff.isEmpty) {
+          if (terminationProtectionChange) {
+            stream2.write(formatTerminationProtectionChange(terminationProtectionChange));
+          }
+          if (!activeDiff.isEmpty || terminationProtectionChange) {
             numStacksWithChanges++;
+          }
+          const hasCheckedChanges = !activeDiff.isEmpty && !this.checkedDiff(activeDiff, stackName, pathMap, "any-change").isEmpty;
+          if (hasCheckedChanges || terminationProtectionChange) {
+            numStacksWithCheckedChanges++;
+          }
+          if (!activeDiff.isEmpty) {
             (0, cloudformation_diff_1.formatDifferences)(stream2, activeDiff, pathMap, options.contextLines);
           } else if (!options.quiet) {
-            const hint = metadataWasFiltered ? chalk_1.default.grey(" (CDK metadata changes were hidden, run cdk diff --strict to show)") : "";
-            stream2.write(`${chalk_1.default.green("There were no differences")}${hint}
+            const hint = "CDK metadata changes were hidden, run cdk diff --strict to show";
+            if (!terminationProtectionChange) {
+              stream2.write(`${chalk_1.default.green("There were no differences")}${metadataWasFiltered ? chalk_1.default.grey(` (${hint})`) : ""}
 `);
+            } else if (metadataWasFiltered) {
+              stream2.write(chalk_1.default.grey(`(${hint})
+`));
+            }
           }
           if (filteredChangesCount > 0) {
             stream2.write(chalk_1.default.yellow(`Omitted ${filteredChangesCount} changes because they are likely mangled non-ASCII characters. Use --strict to print them.
@@ -372607,15 +373085,16 @@ var require_diff_formatter = __commonJS({
             logicalIdMap: {}
           }, options);
           numStacksWithChanges += nextDiff.numStacksWithChanges;
+          numStacksWithCheckedChanges += nextDiff.numStacksWithCheckedChanges;
           formattedDiff += nextDiff.formattedDiff;
         }
-        return { numStacksWithChanges, formattedDiff };
+        return { numStacksWithChanges, numStacksWithCheckedChanges, formattedDiff, terminationProtectionChange };
       }
       /**
        * Format the security diff, including all nested stacks.
        */
       formatSecurityDiff(options = {}) {
-        const { formattedDiff, permissionChangeType, numStacksWithChanges } = this.formatSecurityDiffHelper({
+        return this.formatSecurityDiffHelper({
           oldTemplate: this.templateInfo.oldTemplate,
           newTemplate: this.templateInfo.newTemplate.template,
           stackName: this.stackName,
@@ -372624,23 +373103,20 @@ var require_diff_formatter = __commonJS({
           logicalIdMap: (0, logical_id_map_1.buildLogicalToPathMap)(this.templateInfo.newTemplate).toPath,
           environmentString: this.environmentString
         }, options);
-        return { formattedDiff, permissionChangeType, numStacksWithChanges };
       }
       formatSecurityDiffHelper(params, options = {}) {
         const { oldTemplate, newTemplate, stackName, nestedStacks, changeSet, logicalIdMap, environmentString } = params;
+        const pathMap = this.recordPaths(stackName, oldTemplate, newTemplate, logicalIdMap ?? {});
         const diff2 = this.computeDiff(stackName, oldTemplate, newTemplate, changeSet, this.mappings);
-        this.recordPaths(stackName, oldTemplate, newTemplate, logicalIdMap ?? {});
         const permissionChangeType = permissionTypeFromDiff(diff2);
+        const checkedPermissionChangeType = permissionTypeFromDiff(this.checkedDiff(diff2, stackName, pathMap, "broadening"));
         const stream2 = new streams_1.StringWriteStream();
         if (!options.quiet || permissionChangeType !== payloads_1.PermissionChangeType.NONE) {
           stream2.write((0, node_util_1.format)(`Stack ${chalk_1.default.bold(stackName)}${formatEnvironment(environmentString)}
 `));
         }
         try {
-          (0, cloudformation_diff_1.formatSecurityChanges)(stream2, diff2, {
-            ...logicalIdMapFromTemplate(newTemplate),
-            ...logicalIdMap
-          });
+          (0, cloudformation_diff_1.formatSecurityChanges)(stream2, diff2, pathMap);
         } finally {
           stream2.end();
         }
@@ -372650,6 +373126,7 @@ var require_diff_formatter = __commonJS({
         }
         let numStacksWithChanges = permissionChangeType !== payloads_1.PermissionChangeType.NONE ? 1 : 0;
         let escalatedPermissionType = permissionChangeType;
+        let escalatedCheckedPermissionType = checkedPermissionChangeType;
         for (const [logicalId, nestedStack] of Object.entries(nestedStacks ?? {})) {
           const nestedResult = this.formatSecurityDiffHelper({
             oldTemplate: nestedStack.deployedTemplate,
@@ -372660,18 +373137,29 @@ var require_diff_formatter = __commonJS({
           }, options);
           formattedDiff += nestedResult.formattedDiff ? "\n" + nestedResult.formattedDiff : "";
           numStacksWithChanges += nestedResult.numStacksWithChanges;
-          if (nestedResult.permissionChangeType === payloads_1.PermissionChangeType.BROADENING) {
-            escalatedPermissionType = payloads_1.PermissionChangeType.BROADENING;
-          } else if (nestedResult.permissionChangeType === payloads_1.PermissionChangeType.NON_BROADENING && escalatedPermissionType === payloads_1.PermissionChangeType.NONE) {
-            escalatedPermissionType = payloads_1.PermissionChangeType.NON_BROADENING;
-          }
+          escalatedPermissionType = escalatePermissionType(escalatedPermissionType, nestedResult.permissionChangeType);
+          escalatedCheckedPermissionType = escalatePermissionType(escalatedCheckedPermissionType, nestedResult.checkedPermissionChangeType);
         }
-        return { formattedDiff, permissionChangeType: escalatedPermissionType, numStacksWithChanges };
+        return {
+          formattedDiff,
+          permissionChangeType: escalatedPermissionType,
+          numStacksWithChanges,
+          checkedPermissionChangeType: escalatedCheckedPermissionType
+        };
       }
     };
     exports2.DiffFormatter = DiffFormatter;
     function formatEnvironment(environment) {
       return environment ? chalk_1.default.grey(` (${environment})`) : "";
+    }
+    function escalatePermissionType(current, other) {
+      if (other === payloads_1.PermissionChangeType.BROADENING) {
+        return payloads_1.PermissionChangeType.BROADENING;
+      }
+      if (other === payloads_1.PermissionChangeType.NON_BROADENING && current === payloads_1.PermissionChangeType.NONE) {
+        return payloads_1.PermissionChangeType.NON_BROADENING;
+      }
+      return current;
     }
     function permissionTypeFromDiff(diff2) {
       if (diff2.permissionsBroadened) {
@@ -372741,21 +373229,35 @@ var require_diff_formatter = __commonJS({
         }
       });
     }
+    function formatTerminationProtectionChange(change) {
+      const describe = (enabled2) => enabled2 ? "enabled" : "disabled";
+      return [
+        chalk_1.default.underline(chalk_1.default.bold("Stack Properties")),
+        `${chalk_1.default.yellow("[~]")} TerminationProtection: ${describe(change.oldValue)} to ${describe(change.newValue)}`,
+        "",
+        ""
+      ].join("\n");
+    }
   }
 });
 
-// node_modules/@aws-cdk/toolkit-lib/lib/api/diff/destructive-changes.js
-var require_destructive_changes = __commonJS({
-  "node_modules/@aws-cdk/toolkit-lib/lib/api/diff/destructive-changes.js"(exports2) {
+// node_modules/@aws-cdk/toolkit-lib/lib/api/diff/allow-change.js
+var require_allow_change = __commonJS({
+  "node_modules/@aws-cdk/toolkit-lib/lib/api/diff/allow-change.js"(exports2) {
     "use strict";
+    var __importDefault2 = exports2 && exports2.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
     Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.findDestructiveChanges = findDestructiveChanges;
-    exports2.formatDestructiveChange = formatDestructiveChange;
-    exports2.describeDestructiveImpact = describeDestructiveImpact;
+    exports2.ChangeAllowance = void 0;
+    exports2.parseAllowChange = parseAllowChange;
+    exports2.formatAllowedChange = formatAllowedChange;
     var cloudformation_diff_1 = require_lib18();
-    var IGNORED_RESOURCE_TYPES = /* @__PURE__ */ new Set([
-      "AWS::CDK::Metadata"
-    ]);
+    var picomatch_1 = __importDefault2(require_picomatch2());
+    var toolkit_error_1 = require_toolkit_error();
+    var CHANGE_CHECKS = ["any-change", "broadening", "destructive"];
+    var NESTED_STACK_TYPES = ["AWS::CloudFormation::Stack", "AWS::Serverless::Application"];
+    var ASSET_PROPERTY_METADATA_KEY = "aws:asset:property";
     var PATH_METADATA_KEY = "aws:cdk:path";
     var DESTRUCTIVE_IMPACTS = /* @__PURE__ */ new Set([
       cloudformation_diff_1.ResourceImpact.WILL_REPLACE,
@@ -372763,58 +373265,359 @@ var require_destructive_changes = __commonJS({
       cloudformation_diff_1.ResourceImpact.WILL_DESTROY,
       cloudformation_diff_1.ResourceImpact.WILL_ORPHAN
     ]);
-    function findDestructiveChanges(templateDiffs, constructPaths = {}) {
-      const changes = [];
-      for (const [stackName, templateDiff] of Object.entries(templateDiffs)) {
-        templateDiff.resources.forEachDifference((logicalId, change) => {
-          const resourceType = change.oldResourceType ?? change.newResourceType;
-          const constructPath = constructPaths[stackName]?.[logicalId] ?? change.newValue?.Metadata?.[PATH_METADATA_KEY] ?? change.oldValue?.Metadata?.[PATH_METADATA_KEY];
-          if (resourceType && IGNORED_RESOURCE_TYPES.has(resourceType)) {
-            return;
-          }
-          if (DESTRUCTIVE_IMPACTS.has(change.changeImpact)) {
-            changes.push({
-              stackName,
-              logicalId,
-              resourceType,
-              ...constructPath ? { constructPath } : {},
-              impact: change.changeImpact,
-              ...change.move ? { move: change.move } : {}
-            });
-          }
-        });
+    var GLOB_OPTIONS = { dot: true, nonegate: true };
+    function parseAllowChange(text) {
+      const invalid = (reason) => new toolkit_error_1.ToolkitError("InvalidAllowChange", `invalid allowChange value ${JSON.stringify(text)}: ${reason}`);
+      if (text.trim() === "") {
+        throw invalid("the value is empty");
       }
-      return changes;
+      if (text !== text.trim()) {
+        throw invalid("it cannot start or end with whitespace");
+      }
+      if (/^[a-z-]+(?:\s*,\s*[a-z-]+)*\s*=\s*/.test(text) && /^[^=]*\s|^[^=]*=\s/.test(text)) {
+        throw invalid('there cannot be whitespace around the checks before "="');
+      }
+      let checks = CHANGE_CHECKS;
+      let selector = text;
+      const prefix3 = /^([a-z-]+(?:,[a-z-]+)*)=/.exec(text);
+      if (prefix3) {
+        const names = prefix3[1].split(",");
+        const unknown = names.filter((name) => !CHANGE_CHECKS.includes(name));
+        if (unknown.length > 0) {
+          throw invalid(`unknown check ${unknown.map((name) => `'${name}'`).join(", ")}, expected one of ${CHANGE_CHECKS.join(", ")}`);
+        }
+        checks = Array.from(new Set(names));
+        selector = text.slice(prefix3[0].length);
+      }
+      const hashIndex = selector.indexOf("#");
+      const resource = (hashIndex === -1 ? selector : selector.slice(0, hashIndex)).replace(/^\/+|\/+$/g, "");
+      const property = hashIndex === -1 ? void 0 : selector.slice(hashIndex + 1);
+      if (resource === "") {
+        throw invalid("it must select a resource type or a construct path");
+      }
+      if (resource.startsWith("!")) {
+        throw invalid("negated selectors are not supported, select the changes to allow instead");
+      }
+      if (property !== void 0 && (property === "" || property.startsWith(".") || property.endsWith(".") || property.startsWith("!"))) {
+        throw invalid('the property after "#" must be a property name or a path of property names separated by "."');
+      }
+      return {
+        text,
+        checks,
+        matchesType: resource.includes("::"),
+        resource,
+        ...property !== void 0 ? { property } : {}
+      };
     }
-    function formatDestructiveChange(change) {
-      const resourceType = change.resourceType ? `${change.resourceType} ` : "";
-      const constructPath = change.constructPath ? `${displayPath(change.constructPath)} ` : "";
-      const move = change.move ? ` (moved to ${change.move.stackName}.${change.move.resourceLogicalId}, run 'cdk refactor' to keep it)` : "";
-      return `${change.stackName}: ${resourceType}${constructPath}${change.logicalId} ${describeDestructiveImpact(change.impact)}${move}`;
-    }
-    function displayPath(constructPath) {
-      let parts = constructPath.replace(/^\//, "").split("/");
-      if (parts.length > 1) {
-        parts = parts.slice(1);
-        if (parts.length > 1 && ["Resource", "Default"].includes(parts[parts.length - 1])) {
-          parts = parts.slice(0, -1);
+    var ChangeAllowance = class {
+      rules;
+      rulesMatchingResources = /* @__PURE__ */ new Set();
+      constructor(values) {
+        this.rules = values.map(parseAllowChange);
+      }
+      /**
+       * Whether there are any rules at all
+       */
+      get isEmpty() {
+        return this.rules.length === 0;
+      }
+      /**
+       * Whether any rule allows changes for the given check
+       */
+      appliesTo(check) {
+        return this.rules.some((r9) => r9.checks.includes(check));
+      }
+      /**
+       * The rules that do not select any of the resources seen so far, which are likely mistakes
+       */
+      get unmatchedRules() {
+        return this.rules.filter((r9) => !this.rulesMatchingResources.has(r9)).map((r9) => r9.text);
+      }
+      /**
+       * Record the resources of a stack, to find the rules that do not select any resource
+       *
+       * @param templates - the templates of the stack, for example the deployed and the new one
+       * @param constructPaths - construct paths of the resources, indexed by logical ID.
+       *   Resources without an entry fall back to their `aws:cdk:path` metadata.
+       */
+      recordResources(templates, constructPaths) {
+        for (const template of templates) {
+          for (const [logicalId, resource] of Object.entries(template.Resources ?? {})) {
+            const type = resource?.Type;
+            const constructPath = constructPaths[logicalId] ?? resource?.Metadata?.[PATH_METADATA_KEY];
+            for (const rule of this.rules) {
+              if (matchesResource(rule, [type], constructPath)) {
+                this.rulesMatchingResources.add(rule);
+              }
+            }
+          }
         }
       }
-      return parts.join("/");
-    }
-    function describeDestructiveImpact(impact) {
-      switch (impact) {
-        case cloudformation_diff_1.ResourceImpact.WILL_REPLACE:
-          return "will be replaced";
-        case cloudformation_diff_1.ResourceImpact.MAY_REPLACE:
-          return "may be replaced";
-        case cloudformation_diff_1.ResourceImpact.WILL_DESTROY:
-          return "will be destroyed";
-        case cloudformation_diff_1.ResourceImpact.WILL_ORPHAN:
-          return "will be orphaned";
-        default:
-          return impact;
+      /**
+       * Whether every change of a change set is allowed for a check
+       *
+       * The template diff does not show every change of a change set, for example a property value that CloudFormation
+       * only finds when it resolves a parameter. So this looks at the change set itself: every change must be to a
+       * resource that is allowed as a whole, or every detail of the change must be at a property path that is allowed.
+       * Anything else, such as a change to a nested stack's contents, is not allowed.
+       *
+       * @param changeSet - the change set of a single stack, without the change sets of its nested stacks
+       * @param check - the check to look at the rules for
+       * @param constructPaths - construct paths of the resources of the stack, indexed by logical ID
+       * @param assetProperties - the property that uses an asset (the `aws:asset:property` metadata), indexed by logical ID
+       */
+      isChangeSetAllowed(changeSet, check, constructPaths, assetProperties = {}) {
+        const rules = this.rules.filter((r9) => r9.checks.includes(check));
+        const changes = changeSet.Changes ?? [];
+        return changes.length > 0 && changes.every((change) => {
+          const resourceChange = change.ResourceChange;
+          const logicalId = resourceChange?.LogicalResourceId;
+          if (change.Type !== "Resource" || !logicalId) {
+            return false;
+          }
+          if (resourceChange.ResourceType === "AWS::CDK::Metadata") {
+            return true;
+          }
+          if (NESTED_STACK_TYPES.includes(resourceChange.ResourceType ?? "")) {
+            return false;
+          }
+          const matching = rules.filter((r9) => matchesResource(r9, [resourceChange.ResourceType], constructPaths[logicalId]));
+          if (matching.some((r9) => r9.property === void 0)) {
+            return true;
+          }
+          const details = resourceChange.Details ?? [];
+          if (resourceChange.Action !== "Modify" || details.length === 0) {
+            return false;
+          }
+          return details.every((detail) => {
+            if (isAssetMetadataPath(detail.Target?.Path)) {
+              return allowsAsset(matching, assetProperties[logicalId]);
+            }
+            const path14 = detailPath(detail.Target);
+            return path14 !== void 0 && matching.some((r9) => matchesProperty(r9.property, path14));
+          });
+        });
       }
+      /**
+       * Return the diff without the changes that are allowed for the given check
+       *
+       * The original diff is not modified. If a property change is allowed, the new template value of that property is
+       * reset to the old one in the returned diff, so that security changes are computed without it.
+       *
+       * @param diff - the diff of a single stack
+       * @param stackName - the name of the stack, to report allowed changes with
+       * @param constructPaths - construct paths of the resources, indexed by logical ID.
+       *   Resources without an entry fall back to their `aws:cdk:path` metadata.
+       * @param check - the check to leave allowed changes out for
+       * @param changeSet - the change set the diff was made with, if any. The paths of its changes are checked too,
+       *   because the diff does not show every change of a change set, such as a property value that comes from a parameter.
+       */
+      apply(diff2, stackName, constructPaths, check, changeSet) {
+        const rules = this.rules.filter((r9) => r9.checks.includes(check));
+        if (rules.length === 0) {
+          return { diff: diff2, allowed: [] };
+        }
+        const allowed = [];
+        const resources = {};
+        let changed = false;
+        for (const [logicalId, change] of Object.entries(diff2.resources.changes)) {
+          const resourceType = change.oldResourceType ?? change.newResourceType;
+          const constructPath = constructPaths[logicalId] ?? change.newValue?.Metadata?.[PATH_METADATA_KEY] ?? change.oldValue?.Metadata?.[PATH_METADATA_KEY];
+          const report = (rule, property) => {
+            return {
+              stackName,
+              logicalId,
+              ...resourceType ? { resourceType } : {},
+              ...constructPath ? { constructPath } : {},
+              ...property ? { property } : {},
+              rule: rule.text
+            };
+          };
+          const isNestedStack = [change.oldResourceType, change.newResourceType].some((type) => NESTED_STACK_TYPES.includes(type ?? ""));
+          const matching = check === "any-change" && isNestedStack ? [] : rules.filter((r9) => matchesResource(r9, [change.oldResourceType, change.newResourceType], constructPath));
+          const resourceRule = matching.find((r9) => r9.property === void 0);
+          if (resourceRule) {
+            if (isRelevant(check, change, void 0)) {
+              allowed.push(report(resourceRule));
+            }
+            changed = true;
+            continue;
+          }
+          const propertyRules = matching.filter((r9) => r9.property !== void 0);
+          const filtered = propertyRules.length > 0 && change.isUpdate && !change.resourceTypeChanged ? withoutAllowedProperties(change, propertyRules, changeSetPaths(changeSet, logicalId)) : void 0;
+          if (filtered) {
+            for (const { property, rule } of filtered.allowed) {
+              if (isRelevant(check, change, filtered.change)) {
+                allowed.push(report(rule, property));
+              }
+            }
+            resources[logicalId] = filtered.change;
+            changed = true;
+          } else {
+            resources[logicalId] = change;
+          }
+        }
+        if (!changed) {
+          return { diff: diff2, allowed };
+        }
+        return {
+          diff: new cloudformation_diff_1.TemplateDiff({
+            awsTemplateFormatVersion: diff2.awsTemplateFormatVersion,
+            description: diff2.description,
+            transform: diff2.transform,
+            conditions: diff2.conditions,
+            mappings: diff2.mappings,
+            metadata: diff2.metadata,
+            outputs: diff2.outputs,
+            parameters: diff2.parameters,
+            resources: new cloudformation_diff_1.DifferenceCollection(resources),
+            unknown: diff2.unknown
+          }),
+          allowed
+        };
+      }
+    };
+    exports2.ChangeAllowance = ChangeAllowance;
+    function matchesResource(rule, types3, constructPath) {
+      if (rule.matchesType) {
+        const knownTypes = types3.filter((type) => type !== void 0);
+        return knownTypes.length > 0 && knownTypes.every((type) => picomatch_1.default.isMatch(type, rule.resource, GLOB_OPTIONS));
+      }
+      if (!constructPath) {
+        return false;
+      }
+      const fullPath = constructPath.replace(/^\//, "");
+      return [fullPath, (0, cloudformation_diff_1.resourceReferencePath)(fullPath)].some((p7) => picomatch_1.default.isMatch(p7, rule.resource, GLOB_OPTIONS));
+    }
+    function isRelevant(check, original, remaining) {
+      switch (check) {
+        case "any-change":
+          return true;
+        case "destructive":
+          return DESTRUCTIVE_IMPACTS.has(original.changeImpact) && (remaining === void 0 || !DESTRUCTIVE_IMPACTS.has(remaining.changeImpact));
+        case "broadening": {
+          const before = securityChanges(original);
+          return before !== void 0 && (remaining === void 0 || before !== securityChanges(remaining));
+        }
+      }
+    }
+    function securityChanges(change) {
+      const diff2 = new cloudformation_diff_1.TemplateDiff({ resources: new cloudformation_diff_1.DifferenceCollection({ resource: change }) });
+      if (!diff2.permissionsAnyChanges) {
+        return void 0;
+      }
+      return JSON.stringify([
+        diff2.iamChanges.summarizeStatements(),
+        diff2.iamChanges.summarizeManagedPolicies(),
+        diff2.securityGroupChanges.summarize()
+      ]);
+    }
+    function withoutAllowedProperties(change, rules, pathsFromChangeSet) {
+      const oldProperties = change.oldProperties ?? {};
+      const newProperties = { ...change.newProperties ?? {} };
+      const propertyDiffs = {};
+      const otherDiffs = {};
+      const allowed = [];
+      const propertyNames = new Set(Object.keys(change.propertyUpdates));
+      if (pathsFromChangeSet.some((path14) => !propertyNames.has(path14[0]) && !rules.some((rule) => matchesProperty(rule.property, path14)))) {
+        return void 0;
+      }
+      change.forEachDifference((type, name, value) => {
+        if (type === "Other") {
+          if (name !== "Metadata" || !isAllowedAssetMetadataChange(change.oldValue?.Metadata, change.newValue?.Metadata, rules)) {
+            otherDiffs[name] = value;
+          }
+          return;
+        }
+        const templateDifferences = differingPaths(oldProperties[name], newProperties[name], [name]);
+        const differences = [
+          // A change set can report a property change that the templates do not show, such as a resolved parameter.
+          // Then it is only known that the property changed, not where.
+          ...templateDifferences.length > 0 ? templateDifferences : [[name]],
+          ...pathsFromChangeSet.filter((path14) => path14[0] === name)
+        ];
+        const rulesForDifferences = differences.map((path14) => rules.find((rule) => matchesProperty(rule.property, path14)));
+        if (rulesForDifferences.every((rule) => rule !== void 0)) {
+          allowed.push({ property: name, rule: rulesForDifferences[0] });
+          if (name in oldProperties) {
+            newProperties[name] = oldProperties[name];
+          } else {
+            delete newProperties[name];
+          }
+        } else {
+          propertyDiffs[name] = value;
+        }
+      });
+      if (allowed.length === 0) {
+        return void 0;
+      }
+      const remaining = new cloudformation_diff_1.ResourceDifference(change.oldValue, { ...change.newValue, Properties: newProperties }, {
+        resourceType: { oldType: change.oldResourceType, newType: change.newResourceType },
+        propertyDiffs,
+        otherDiffs
+      });
+      remaining.isImport = change.isImport;
+      remaining.move = change.move;
+      return { change: remaining, allowed };
+    }
+    function matchesProperty(glob, path14) {
+      const pattern = glob.split(".").join("/");
+      return path14.some((_2, i9) => picomatch_1.default.isMatch(path14.slice(0, i9 + 1).join("/"), pattern, GLOB_OPTIONS));
+    }
+    function isAssetMetadataPath(path14) {
+      return path14?.startsWith("/Metadata/aws:asset:") ?? false;
+    }
+    function isAllowedAssetMetadataChange(oldMetadata, newMetadata, rules) {
+      const paths = differingPaths(oldMetadata ?? {}, newMetadata ?? {}, []);
+      const assetProperty = newMetadata?.[ASSET_PROPERTY_METADATA_KEY] ?? oldMetadata?.[ASSET_PROPERTY_METADATA_KEY];
+      return paths.length > 0 && paths.every((path14) => path14[0]?.startsWith("aws:asset:")) && allowsAsset(rules, assetProperty);
+    }
+    function allowsAsset(rules, assetProperty) {
+      if (typeof assetProperty !== "string") {
+        return false;
+      }
+      const assetPath = assetProperty.split(".");
+      return rules.some((rule) => {
+        const rulePath = rule.property?.split(".") ?? [];
+        return rulePath.length > 0 && rulePath.slice(0, assetPath.length).every((part, i9) => picomatch_1.default.isMatch(assetPath[i9], part, GLOB_OPTIONS));
+      });
+    }
+    function differingPaths(oldValue, newValue, path14) {
+      if ((0, cloudformation_diff_1.deepEqual)(oldValue, newValue)) {
+        return [];
+      }
+      if (isPlainObject4(oldValue) && isPlainObject4(newValue)) {
+        const keys = /* @__PURE__ */ new Set([...Object.keys(oldValue), ...Object.keys(newValue)]);
+        return [...keys].flatMap((key) => differingPaths(oldValue[key], newValue[key], [...path14, key]));
+      }
+      if (Array.isArray(oldValue) && Array.isArray(newValue) && oldValue.length === newValue.length) {
+        return oldValue.flatMap((value, i9) => differingPaths(value, newValue[i9], [...path14, String(i9)]));
+      }
+      return [path14];
+    }
+    function isPlainObject4(value) {
+      return typeof value === "object" && value !== null && !Array.isArray(value);
+    }
+    function formatAllowedChange(change) {
+      const resource = change.constructPath ? (0, cloudformation_diff_1.resourceReferencePath)(change.constructPath) : `${change.stackName}: ${change.resourceType ? `${change.resourceType} ` : ""}${change.logicalId}`;
+      const property = change.property ? `#${change.property}` : "";
+      return `${resource}${property} (allowed by '${change.rule}')`;
+    }
+    function detailPath(target) {
+      if (target?.Attribute === "Tags") {
+        return ["Tags"];
+      }
+      if (target?.Attribute !== "Properties") {
+        return void 0;
+      }
+      const path14 = target.Path?.split("/").filter(Boolean).map((part) => part.replace(/~1/g, "/").replace(/~0/g, "~"));
+      if (path14 && path14[0] === "Properties" && path14.length > 1) {
+        return path14.slice(1);
+      }
+      return target.Name ? [target.Name] : void 0;
+    }
+    function changeSetPaths(changeSet, logicalId) {
+      return (changeSet?.Changes ?? []).filter((change) => change.ResourceChange?.LogicalResourceId === logicalId).flatMap((change) => change.ResourceChange?.Details ?? []).map((detail) => detailPath(detail.Target)).filter((path14) => path14 !== void 0);
     }
   }
 });
@@ -372842,6 +373645,7 @@ var require_diff10 = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     __exportStar2(require_diff_formatter(), exports2);
     __exportStar2(require_destructive_changes(), exports2);
+    __exportStar2(require_allow_change(), exports2);
   }
 });
 
@@ -374257,7 +375061,8 @@ var require_helpers7 = __commonJS({
           nestedStacks,
           changeSet,
           mappings,
-          environment
+          environment,
+          deployedStackProperties: templateWithNestedStacks.deployedStackProperties
         });
       }
       return templateInfos;
@@ -375033,7 +375838,7 @@ var require_bootstrap_environment = __commonJS({
             return arn;
           }
         } catch (e9) {
-          if (e9.name === "NoSuchEntity") {
+          if (e9.name === "NoSuchEntityException") {
           } else {
             throw e9;
           }
@@ -378514,6 +379319,7 @@ var require_toolkit = __commonJS({
         try {
           const ioHelper = (0, private_7.asIoHelper)(this.ioHost, "diff");
           const selectStacks = stacksOpt(options);
+          const allowChange = options.allowChange ? new diff_1.ChangeAllowance(options.allowChange) : void 0;
           const assembly = __addDisposableResource2(env_2, await synthAndMeasure(ioHelper, cx, selectStacks, options.abort), true);
           const stacks = await assembly.selectStacks(selectStacks);
           const diffSpan = await ioHelper.span(private_7.SPAN.DIFF_STACK).begin({ stacks: selectStacks });
@@ -378525,14 +379331,15 @@ var require_toolkit = __commonJS({
           const templateInfos = await (0, private_3.prepareDiff)(diffSpan.asHelper, stacks, deployments, await this.sdkProvider("diff"), options);
           const templateDiffs = {};
           for (const templateInfo of templateInfos) {
-            const formatter = new diff_1.DiffFormatter({ templateInfo });
+            const formatter = new diff_1.DiffFormatter({ templateInfo, allowChange });
             const stackDiff = formatter.formatStackDiff({ strict, contextLines });
             const securityDiff = formatter.formatSecurityDiff();
             const formattedSecurityDiff = securityDiff.permissionChangeType !== payloads_1.PermissionChangeType.NONE ? stackDiff.formattedDiff : void 0;
-            if (securityDiff.permissionChangeType == payloads_1.PermissionChangeType.BROADENING) {
+            const warnedPermissionChangeType = allowChange ? securityDiff.checkedPermissionChangeType : securityDiff.permissionChangeType;
+            if (warnedPermissionChangeType == payloads_1.PermissionChangeType.BROADENING) {
               const warningMessage = "This deployment will make potentially sensitive changes according to your current security approval level.\nPlease confirm you intend to make the following modifications:\n";
-              await diffSpan.defaults.warn(warningMessage);
-              await diffSpan.defaults.info(securityDiff.formattedDiff);
+              await diffSpan.notify(private_7.IO.CDK_TOOLKIT_W4003.msg(warningMessage));
+              await diffSpan.notify(private_7.IO.CDK_TOOLKIT_I4004.msg(securityDiff.formattedDiff));
             }
             diffs += stackDiff.numStacksWithChanges;
             securityDiffs += securityDiff.numStacksWithChanges;
@@ -378544,16 +379351,19 @@ var require_toolkit = __commonJS({
               numStacksWithSecurityChanges: securityDiff.numStacksWithChanges,
               permissionChanges: securityDiff.permissionChangeType,
               destructiveChanges: (0, diff_1.findDestructiveChanges)(formatter.displayedDiffs, formatter.constructPaths),
+              terminationProtectionChange: stackDiff.terminationProtectionChange,
               formattedDiff: {
                 diff: stackDiff.formattedDiff,
                 security: formattedSecurityDiff
-              }
+              },
+              checks: allowChange ? formatter.checkResults(stackDiff) : void 0
             }));
           }
           await diffSpan.end(`\u2728 Number of stacks with differences: ${diffs}`, {
             numStacksWithChanges: diffs,
             numStacksWithSecurityChanges: securityDiffs,
-            diffs: templateDiffs
+            diffs: templateDiffs,
+            unmatchedAllowChange: allowChange?.unmatchedRules
           });
           return templateDiffs;
         } catch (e_2) {
@@ -378578,9 +379388,9 @@ var require_toolkit = __commonJS({
           const driftSpan = await ioHelper.span(private_7.SPAN.DRIFT_APP).begin({ stacks: selectStacks });
           const allDriftResults = {};
           const unavailableDrifts = [];
-          const sdkProvider = await this.sdkProvider("drift");
+          const envs = new api_1.EnvironmentAccess(await this.sdkProvider("drift"), this.toolkitStackName, ioHelper);
           for (const stack of stacks.stackArtifacts) {
-            const cfn = (await sdkProvider.forEnvironment(stack.environment, plugin_1.Mode.ForReading)).sdk.cloudFormation();
+            const cfn = (await envs.accessStackForLookupBestEffort(stack)).sdk.cloudFormation();
             const driftResults = await (0, drift_1.detectStackDrift)(cfn, driftSpan.asHelper, stack.stackName);
             if (!driftResults.StackResourceDrifts) {
               const stackName = stack.displayName ?? stack.stackName;
@@ -378812,7 +379622,7 @@ var require_toolkit = __commonJS({
         const reports = await stacks.unifiedValidationReport();
         if (options.online ?? true) {
           const deployments = await this.deploymentsForAction("validate");
-          const onlineReport = await this.validateOnline(ioHelper, stacks, deployments);
+          const onlineReport = await this.validateOnline(ioHelper, stacks, deployments, options);
           if (onlineReport) {
             reports.push(onlineReport);
           }
@@ -378830,8 +379640,9 @@ var require_toolkit = __commonJS({
         }
         return result;
       }
-      async validateOnline(ioHelper, stacks, deployments) {
+      async validateOnline(ioHelper, stacks, deployments, validateOptions) {
         const violations = [];
+        let fatalViolations = false;
         for (const stack of stacks.stackArtifacts) {
           try {
             const report = await (0, cfn_api_1.createValidationChangeSet)(ioHelper, {
@@ -378841,23 +379652,26 @@ var require_toolkit = __commonJS({
               uuid: (0, node_crypto_1.randomUUID)(),
               failOnError: true
             });
+            const mkViolation = (finding, severity) => ({
+              ruleName: finding.errorCode?.replace(/::/g, "_") ?? "CloudFormationValidation",
+              description: finding.message.replace(/\s*\(at\s+\/Resources\/[^)]+\)\s*$/, ""),
+              severity,
+              violatingConstructs: [{
+                constructPath: finding.sourceTrace?.constructPath ?? (finding.logicalId ? `${stack.hierarchicalId}/${finding.logicalId}` : `${stack.hierarchicalId}`),
+                cloudFormationResource: finding.logicalId ? {
+                  templatePath: `${stack.stackName}.template.json`,
+                  logicalId: finding.logicalId
+                } : void 0,
+                stackTraces: finding.sourceTrace?.creationStackTrace ? [finding.sourceTrace.creationStackTrace.join("\n")] : void 0
+              }]
+            });
             const diagnosis = report.diagnosis.result;
             if (diagnosis.type === "problem") {
-              for (const problem of diagnosis.problems) {
-                violations.push({
-                  ruleName: problem.errorCode ?? "CloudFormationValidation",
-                  description: problem.message.replace(/\s*\(at\s+\/Resources\/[^)]+\)\s*$/, ""),
-                  severity: "fatal",
-                  violatingConstructs: [{
-                    constructPath: problem.sourceTrace?.constructPath ?? (problem.logicalId ? `${stack.hierarchicalId}/${problem.logicalId}` : stack.hierarchicalId),
-                    cloudFormationResource: problem.logicalId ? {
-                      templatePath: `${stack.stackName}.template.json`,
-                      logicalId: problem.logicalId
-                    } : void 0,
-                    stackTraces: problem.sourceTrace?.creationStackTrace ? [problem.sourceTrace.creationStackTrace.join("\n")] : void 0
-                  }]
-                });
-              }
+              fatalViolations = true;
+              violations.push(...diagnosis.problems.map((p7) => mkViolation(p7, "fatal")));
+            }
+            if (validateOptions.onlineWarnings == void 0 || validateOptions.onlineWarnings) {
+              violations.push(...report.diagnosis.warnings.map((w5) => mkViolation(w5, "warning")));
             }
           } catch (e9) {
             await ioHelper.notify(private_7.IO.CDK_TOOLKIT_W9602.msg(`Online validation could not be completed for stack '${stack.hierarchicalId}': ${e9.message}`));
@@ -378868,7 +379682,7 @@ var require_toolkit = __commonJS({
         }
         return {
           pluginName: "CloudFormation",
-          conclusion: "failure",
+          conclusion: fatalViolations ? "failure" : "success",
           violations
         };
       }
@@ -378881,6 +379695,7 @@ var require_toolkit = __commonJS({
         const env_8 = { stack: [], error: void 0, hasError: false };
         try {
           const ioHelper = (0, private_7.asIoHelper)(this.ioHost, "deploy");
+          options.allowChange?.forEach((value) => (0, diff_1.parseAllowChange)(value));
           const assembly = __addDisposableResource2(env_8, await synthAndMeasure(ioHelper, cx, stacksOpt(options), options.abort), true);
           return await this._deploy(assembly, "deploy", assembly.synthDuration, options);
         } catch (e_8) {
@@ -378898,6 +379713,7 @@ var require_toolkit = __commonJS({
       async _deploy(assembly, action5, synthDuration, options = {}) {
         const ioHelper = (0, private_7.asIoHelper)(this.ioHost, action5);
         const selectStacks = stacksOpt(options);
+        const allowChange = options.allowChange ? new diff_1.ChangeAllowance(options.allowChange) : void 0;
         const stackCollection = await assembly.selectStacks(selectStacks);
         await stackCollection.reportValidationFailuresAndThrow(this.assemblyFailureAt, ioHelper);
         const ret = {
@@ -378994,10 +379810,12 @@ var require_toolkit = __commonJS({
                 newTemplate: stack,
                 changeSet: diffChangeSet,
                 nestedStacks
-              }
+              },
+              allowChange
             });
             const securityDiff = formatter.formatSecurityDiff();
             const stackDiff = formatter.formatStackDiff();
+            const checks = allowChange ? formatter.checkDeployResults(stackDiff) : void 0;
             const hasSecurityChanges = securityDiff.permissionChangeType !== payloads_1.PermissionChangeType.NONE;
             const deployMotivation = hasSecurityChanges ? "Stack includes security-sensitive updates" : "Stack includes updates";
             const diffOutput = hasSecurityChanges ? securityDiff.formattedDiff : stackDiff.formattedDiff;
@@ -379009,7 +379827,8 @@ ${deployMotivation}. Do you wish to deploy these changes?`;
               concurrency,
               permissionChangeType: securityDiff.permissionChangeType,
               templateDiffs: formatter.diffs,
-              destructiveChanges: (0, diff_1.findDestructiveChanges)(formatter.displayedDiffs, formatter.constructPaths)
+              destructiveChanges: (0, diff_1.findDestructiveChanges)(formatter.displayedDiffs, formatter.constructPaths),
+              checks
             }));
             if (!deployConfirmed) {
               if (prepareResult?.changeSet?.ChangeSetName) {
@@ -379741,8 +380560,9 @@ Next steps:
                 stackArn: result.stackArn,
                 stackExisted: result.stackArn !== void 0
               });
+              const outcome = result.stackArn === void 0 ? "not deployed, nothing to destroy" : `${action5}ed`;
               await ioHelper.notify(private_7.IO.CDK_TOOLKIT_I7900.msg(chalk_1.default.green(`
-\u2705  ${chalk_1.default.blue(stack.displayName)}: ${action5}ed`), stack));
+\u2705  ${chalk_1.default.blue(stack.displayName)}: ${outcome}`), stack));
               if (options.express) {
                 const warning4 = (0, util_1.formatExpressStabilizationWarning)(result.stabilizingResources, "destroy");
                 if (warning4) {
@@ -400418,7 +401238,8 @@ function extractStackDiffLines(stackIdName, cdkDiffOutput) {
       break;
     }
   }
-  return diffLines.slice(resourcesStartIndex);
+  const stackPathPrefix = ` ${stackIdName.split(" ")[0].split("/")[0]}/`;
+  return diffLines.slice(resourcesStartIndex).map((line) => line.startsWith("[") ? line.replace(stackPathPrefix, " ") : line);
 }
 function diffRulesToString(diffRules) {
   if (diffRules.length === 0) {

@@ -52,7 +52,7 @@ jobs:
           # and that must keep its current version without blocking the others.
           for package in "${cdk_packages[@]}" aws-cdk-lib cdk-express-pipeline; do
             status=0
-            output=$(npm update "$package" "${before[@]}" 2>&1) || status=$?
+            output=$(npm update "$package" --save "${before[@]}" 2>&1) || status=$?
             echo "$output"
             if [ "$status" -ne 0 ] && ! grep -q 'code ETARGET' <<< "$output"; then
               exit "$status"
