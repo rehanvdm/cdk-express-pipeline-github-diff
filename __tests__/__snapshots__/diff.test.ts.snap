@@ -1274,25 +1274,25 @@ exports[`diff.ts test complex diff markdown - no diff rules 1`] = `
 exports[`diff.ts test paths 1`] = `
 "Stack wave1_stage1_stack-a (StackA)
 Resources
-[~] AWS::SNS::Topic TopicA TopicA1C813746
+[~] AWS::SNS::Topic wave1_stage1_stack-a/TopicA TopicA1C813746
  └─ [~] DisplayName
      ├─ [-] Topic A
      └─ [+] Topic A Change
 Stack wave1_wave1stage2_stack-b (StackB)
 IAM Statement Changes
-┌───┬───────────┬────────┬─────────────┬───────────┬──────────────────────────────────┐
-│   │ Resource  │ Effect │ Action      │ Principal │ Condition                        │
-├───┼───────────┼────────┼─────────────┼───────────┼──────────────────────────────────┤
-│ + │ \${TopicR} │ Deny   │ sns:Publish │ *         │ "Bool": {                        │
-│   │           │        │             │           │   "aws:SecureTransport": "false" │
-│   │           │        │             │           │ }                                │
-└───┴───────────┴────────┴─────────────┴───────────┴──────────────────────────────────┘
+┌───┬───────────┬────────┬─────────────┬───────────┬──────────────────────────────────┬─────────────────────────────────────────┐
+│   │ Resource  │ Effect │ Action      │ Principal │ Condition                        │ Defined in                              │
+├───┼───────────┼────────┼─────────────┼───────────┼──────────────────────────────────┼─────────────────────────────────────────┤
+│ + │ \${TopicR} │ Deny   │ sns:Publish │ *         │ "Bool": {                        │ wave1_wave1stage2_stack-b/TopicR/Policy │
+│   │           │        │             │           │   "aws:SecureTransport": "false" │                                         │
+│   │           │        │             │           │ }                                │                                         │
+└───┴───────────┴────────┴─────────────┴───────────┴──────────────────────────────────┴─────────────────────────────────────────┘
 (NOTE: There may be security-related changes not in this list. See https://github.com/aws/aws-cdk/issues/1299)
 
 Resources
 [-] AWS::SNS::Topic TopicBB2A41848 destroy
-[+] AWS::SNS::TopicPolicy TopicR/Policy TopicRPolicyD33151F3
-[~] AWS::SNS::Topic TopicR TopicRC70D74C1 replace
+[+] AWS::SNS::TopicPolicy wave1_wave1stage2_stack-b/TopicR/Policy TopicRPolicyD33151F3
+[~] AWS::SNS::Topic wave1_wave1stage2_stack-b/TopicR TopicRC70D74C1 replace
  ├─ [-] DeliveryStatusLogging
  │   └─ [{"Protocol":"http/s"}]
  ├─ [~] DisplayName
@@ -1306,17 +1306,17 @@ There were no differences
 
 Stack wave2_stage1_stack-c (StackC)
 Security Group Changes
-┌───┬────────────────────────┬─────┬────────────┬─────────────────┐
-│   │ Group                  │ Dir │ Protocol   │ Peer            │
-├───┼────────────────────────┼─────┼────────────┼─────────────────┤
-│ - │ \${SG20CE3219C.GroupId} │ Out │ Everything │ Everyone (IPv4) │
-└───┴────────────────────────┴─────┴────────────┴─────────────────┘
+┌───┬────────────────────────┬─────┬────────────┬─────────────────┬─────────────┐
+│   │ Group                  │ Dir │ Protocol   │ Peer            │ Defined in  │
+├───┼────────────────────────┼─────┼────────────┼─────────────────┼─────────────┤
+│ - │ \${SG20CE3219C.GroupId} │ Out │ Everything │ Everyone (IPv4) │ SG20CE3219C │
+└───┴────────────────────────┴─────┴────────────┴─────────────────┴─────────────┘
 (NOTE: There may be security-related changes not in this list. See https://github.com/aws/aws-cdk/issues/1299)
 
 Resources
 [-] AWS::EC2::SecurityGroup SG20CE3219C destroy
-[+] AWS::SNS::Topic TopicC TopicCB48CAADF
-[~] AWS::EC2::VPC VPC VPCB9E5F0B4
+[+] AWS::SNS::Topic wave2_stage1_stack-c/TopicC TopicCB48CAADF
+[~] AWS::EC2::VPC wave2_stage1_stack-c/VPC VPCB9E5F0B4
  └─ [~] Tags
      └─ @@ -1,6 +1,6 @@
         [ ] [
@@ -1326,7 +1326,7 @@ Resources
         [+]     "Value": "VPC Changed"
         [ ]   }
         [ ] ]
-[~] AWS::EC2::InternetGateway VPC/IGW VPCIGWB7E252D3
+[~] AWS::EC2::InternetGateway wave2_stage1_stack-c/VPC/IGW VPCIGWB7E252D3
  └─ [~] Tags
      └─ @@ -1,6 +1,6 @@
         [ ] [
@@ -1336,7 +1336,7 @@ Resources
         [+]     "Value": "VPC Changed"
         [ ]   }
         [ ] ]
-[~] AWS::Lambda::Function Function Function76856677
+[~] AWS::Lambda::Function wave2_stage1_stack-c/Function Function76856677
  ├─ [~] Code
  │   └─ [~] .ZipFile:
  │       ├─ [-] exports.handler = async function(event, context) { return "Hello World"; };
@@ -1365,7 +1365,7 @@ Resources
             [-]     ]
             [ ]   }
             [ ] ]
-[~] AWS::Lambda::Function Function2 Function28EA0674A
+[~] AWS::Lambda::Function wave2_stage1_stack-c/Function2 Function28EA0674A
  ├─ [~] Code
  │   └─ [~] .ZipFile:
  │       ├─ [-] exports.handler = async function(event, context) { return "Hello World"; };

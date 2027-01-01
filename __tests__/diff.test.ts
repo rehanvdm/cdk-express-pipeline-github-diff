@@ -699,6 +699,37 @@ Resources
     );
   });
 
+  it('test construct paths that start with the stack ID are matched and shown without it', () => {
+    const stackIdName = 'myStack (MyStack)';
+    const diff = `Stack myStack (MyStack)
+Resources
+[~] AWS::SNS::Topic myStack/TopicA TopicAAAAA1111
+ └─ [~] DisplayName
+     ├─ [-] myStack/old
+     └─ [+] myStack/new
+[~] AWS::SNS::Topic myStack/Nested/TopicB NestedTopicBBBBB2222
+ └─ [~] DisplayName
+     ├─ [-] myStack/old
+     └─ [+] myStack/new
+✨ Number of stacks with differences: 1`;
+
+    const rules: DiffRule[] = [
+      { name: 'hide-topic-a-changes', type: 'HIDE_PROPERTIES', path: 'AWS::SNS::Topic.TopicA.*' },
+      { name: 'hide-topic-a', type: 'HIDE_RESOURCE_IF_EMPTY', path: 'AWS::SNS::Topic.TopicA' }
+    ];
+
+    const result = extractStackDiffOutput(stackIdName, diff, rules);
+    expect(result.markdown).toBe(
+      [
+        '!      {Applied Resource Diff Rules: hide-topic-a(1)[TopicA]}',
+        '!      [~] AWS::SNS::Topic Nested/TopicB NestedTopicBBBBB2222',
+        '!       └─ [~] DisplayName',
+        '!           ├─ [-] myStack/old',
+        '!           └─ [+] myStack/new'
+      ].join('\n')
+    );
+  });
+
   it('test parseDiffRules rejects an unknown rule type', () => {
     const input = `
 - name: hide-lambda-version-changes
